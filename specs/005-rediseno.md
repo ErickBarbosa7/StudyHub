@@ -81,6 +81,13 @@ Fase C — Configuración por categorías y más opciones (2026-11-28)
 - [x] Avisos en escritorio (≥ 1024 px): toast compacto arriba a la derecha, bajo el encabezado, con ✕ y cierre automático. Tablet y móvil conservan la barra inferior. Todos los `SnackBar` sueltos pasan por `showAppMessage`.
 - [x] Textos generales: "Organízate y concéntrate en equipo", modo "Enfoque" en lugar de "Estudio", tutorial sin hablar solo de estudiar.
 
+Fase D — Paletas (2026-11-28)
+- [x] Paletas elegibles en Configuración → Apariencia, con vista previa: **Automática** (blanca o negra según el sistema), **Blanca**, **Negra** (negro neutro) y **Vino** (rojos oscuros, acento rosa; el error pasa a naranja para no confundirse con el acento).
+- [x] La preferencia antigua claro/oscuro se migra (claro → Blanca, oscuro → Negra).
+- [x] Contraste verificado con `test/palette_contrast_test.dart` (texto ≥ 7:1, secundario ≥ 4.5:1, botón ≥ 4.5:1, acentos ≥ 3:1). La Blanca se oscureció un poco (gris, acento, azul de descanso largo y ámbar de ayuda) porque no cumplía.
+- [x] Revisión visual en las tres paletas: inicio, sala (Pomodoro, tareas, chat), Configuración y móvil.
+- Reemplaza el selector de paletas de `dev` (#7: estudio, azul, enfoque).
+
 Fases siguientes
 - [ ] Definir con Erick qué más se rediseña (Pomodoro, tareas, chat, inicio). Pendiente también revisar los textos que hablan solo de "estudiar" (lema del inicio, tutorial).
 

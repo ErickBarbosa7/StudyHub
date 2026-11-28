@@ -84,7 +84,7 @@ void main() {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
-      final initialThemeMode = await loadSavedThemeMode();
+      final initialPalette = await loadSavedPalette();
       // Vuelta del permiso de Spotify (?code=...): canjear antes de dibujar.
       try {
         await SpotifyService.instance.handleRedirectIfAny();
@@ -102,7 +102,7 @@ void main() {
       runApp(
         ProviderScope(
           overrides: [
-            initialThemeModeProvider.overrideWithValue(initialThemeMode),
+            initialPaletteProvider.overrideWithValue(initialPalette),
           ],
           child: const StudyHubApp(),
         ),
@@ -121,15 +121,17 @@ class StudyHubApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final themeMode = ref.watch(themeProvider);
+    final palette = ref.watch(themeProvider);
     final prefs = ref.watch(preferencesProvider);
 
     return InactivityDetector(
       child: MaterialApp(
         title: 'StudyHub',
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        themeMode: themeMode,
+        // Paleta elegida (spec 005). En automática: blanca o negra según el
+        // sistema; las demás fijan su propio modo.
+        theme: buildPaletteTheme(palette, Brightness.light),
+        darkTheme: buildPaletteTheme(palette, Brightness.dark),
+        themeMode: themeModeFor(palette),
         builder: (context, child) {
           // Iconos de la barra de estado legibles sobre el fondo del modo activo.
           final isDark = Theme.of(context).brightness == Brightness.dark;

@@ -19,7 +19,7 @@ import '../widgets/avatar_picker.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/custom_snackbar.dart';
 import '../widgets/mascot/onboarding_tour.dart';
-import '../widgets/theme_toggle.dart';
+import '../../logic/theme_provider.dart';
 
 /// Ancho desde el que Configuración se abre en dos paneles (menú + página).
 const double _kTwoPaneMinWidth = 840;
@@ -1110,8 +1110,8 @@ class _AppearancePage extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _Group(
-          title: 'Tema',
-          children: [Padding(padding: EdgeInsets.symmetric(vertical: 8), child: ThemeToggleRow())],
+          title: 'Paleta de colores',
+          children: [Padding(padding: EdgeInsets.symmetric(vertical: 10), child: _PalettePicker())],
         ),
         _Group(
           title: 'Tamaño del texto',
@@ -1176,6 +1176,157 @@ class _HelpPage extends ConsumerWidget {
           children: [],
         ),
       ],
+    );
+  }
+}
+
+/// Elección de paleta con vista previa de sus colores (spec 005).
+class _PalettePicker extends ConsumerWidget {
+  const _PalettePicker();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final selected = ref.watch(themeProvider);
+    final brightness = MediaQuery.platformBrightnessOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Dos columnas en móvil, cuatro si hay espacio.
+        final columns = constraints.maxWidth >= 560 ? 4 : 2;
+        const gap = 10.0;
+        final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final palette in AppPalette.values)
+              SizedBox(
+                width: width,
+                child: _PaletteCard(
+                  palette: palette,
+                  colors: palette.colors(brightness),
+                  selected: palette == selected,
+                  onTap: () => ref.read(themeProvider.notifier).setPalette(palette),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _PaletteCard extends StatelessWidget {
+  const _PaletteCard({
+    required this.palette,
+    required this.colors,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AppPalette palette;
+  final AppColors colors;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final p = colors;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Paleta ${palette.label}',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: selected ? c.study : c.line, width: selected ? 2 : 1),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Miniatura: fondo, una tarjeta y los colores de acento.
+              AspectRatio(
+                aspectRatio: 16 / 10,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: p.bg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: p.line),
+                  ),
+                  padding: const EdgeInsets.all(8),
+                  child: palette == AppPalette.auto
+                      ? Row(
+                          children: [
+                            Expanded(child: _Swatch(colors: AppColors.light)),
+                            const SizedBox(width: 4),
+                            Expanded(child: _Swatch(colors: AppColors.black)),
+                          ],
+                        )
+                      : _Swatch(colors: p),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      palette.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: c.ink, fontWeight: AppType.weightBold),
+                    ),
+                  ),
+                  if (selected) Icon(AppIcons.check, size: 16, color: c.study),
+                ],
+              ),
+              Text(
+                palette.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: c.muted, fontSize: AppType.sizeCaption),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch({required this.colors});
+
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = colors;
+    Widget dot(Color color) => Container(
+      width: 10,
+      height: 10,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+    );
+    return Container(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: p.line),
+      ),
+      padding: const EdgeInsets.all(6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(height: 5, width: 34, decoration: BoxDecoration(color: p.ink, borderRadius: BorderRadius.circular(3))),
+          Container(height: 4, width: 22, decoration: BoxDecoration(color: p.muted, borderRadius: BorderRadius.circular(3))),
+          Wrap(spacing: 3, children: [dot(p.study), dot(p.rest), dot(p.longRest)]),
+        ],
+      ),
     );
   }
 }
