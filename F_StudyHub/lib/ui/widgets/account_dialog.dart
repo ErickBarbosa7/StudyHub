@@ -14,19 +14,30 @@ enum _AuthMode { login, register }
 
 /// Diálogo de iniciar sesión / crear cuenta (spec 001, Fase B). La cuenta es
 /// opcional: cerrar el diálogo deja todo como invitado.
-Future<void> showAccountDialog(BuildContext context, {bool startWithRegister = false}) {
+///
+/// Con [allowLogin] en false solo se puede crear cuenta: dentro de una sala,
+/// iniciar sesión cambiaría de identidad y sacaría al usuario de ella.
+Future<void> showAccountDialog(
+  BuildContext context, {
+  bool startWithRegister = false,
+  bool allowLogin = true,
+}) {
   return showDialog<void>(
     context: context,
     builder: (_) => _AccountDialog(
-      initialMode: startWithRegister ? _AuthMode.register : _AuthMode.login,
+      initialMode: startWithRegister || !allowLogin
+          ? _AuthMode.register
+          : _AuthMode.login,
+      allowLogin: allowLogin,
     ),
   );
 }
 
 class _AccountDialog extends ConsumerStatefulWidget {
-  const _AccountDialog({required this.initialMode});
+  const _AccountDialog({required this.initialMode, required this.allowLogin});
 
   final _AuthMode initialMode;
+  final bool allowLogin;
 
   @override
   ConsumerState<_AccountDialog> createState() => _AccountDialogState();
@@ -89,7 +100,8 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Algo salió mal. Inténtalo de nuevo.');
+      if (mounted)
+        setState(() => _error = 'Algo salió mal. Inténtalo de nuevo.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -137,7 +149,10 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
                     _isRegister
                         ? 'Guarda tus salas y entra desde cualquier dispositivo. Sin cuenta puedes seguir usando StudyHub igual.'
                         : 'Entra para ver tus salas guardadas.',
-                    style: TextStyle(color: c.muted, fontSize: AppType.sizeBody),
+                    style: TextStyle(
+                      color: c.muted,
+                      fontSize: AppType.sizeBody,
+                    ),
                   ),
                   const SizedBox(height: 20),
                   if (_isRegister) ...[
@@ -161,7 +176,8 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
                     autofill: AutofillHints.email,
                     validator: (v) {
                       final text = v?.trim() ?? '';
-                      return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)
+                      return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                              .hasMatch(text)
                           ? null
                           : 'Email no válido';
                     },
@@ -172,23 +188,37 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
                     label: 'Contraseña',
                     icon: AppIcons.lock,
                     obscure: _obscure,
-                    autofill: _isRegister ? AutofillHints.newPassword : AutofillHints.password,
+                    autofill: _isRegister
+                        ? AutofillHints.newPassword
+                        : AutofillHints.password,
                     onSubmitted: (_) => _submit(),
                     suffix: IconButton(
-                      tooltip: _obscure ? 'Mostrar contraseña' : 'Ocultar contraseña',
+                      tooltip: _obscure
+                          ? 'Mostrar contraseña'
+                          : 'Ocultar contraseña',
                       onPressed: () => setState(() => _obscure = !_obscure),
-                      icon: Icon(_obscure ? AppIcons.eye : AppIcons.eyeOff, size: 18),
+                      icon: Icon(
+                        _obscure ? AppIcons.eye : AppIcons.eyeOff,
+                        size: 18,
+                      ),
                     ),
                     validator: (v) {
                       final text = v ?? '';
-                      if (_isRegister && text.length < 8) return 'Mínimo 8 caracteres';
+                      if (_isRegister && text.length < 8)
+                        return 'Mínimo 8 caracteres';
                       if (text.isEmpty) return 'Escribe tu contraseña';
                       return null;
                     },
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 12),
-                    Text(_error!, style: TextStyle(color: c.error, fontSize: AppType.sizeLabel)),
+                    Text(
+                      _error!,
+                      style: TextStyle(
+                        color: c.error,
+                        fontSize: AppType.sizeLabel,
+                      ),
+                    ),
                   ],
                   const SizedBox(height: 20),
                   SizedBox(
@@ -199,23 +229,30 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2.5),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                              ),
                             )
                           : Text(_isRegister ? 'Crear cuenta' : 'Entrar'),
                     ),
                   ),
                   const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () => setState(() {
-                              _mode = _isRegister ? _AuthMode.login : _AuthMode.register;
+                  if (widget.allowLogin)
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() {
+                              _mode = _isRegister
+                                  ? _AuthMode.login
+                                  : _AuthMode.register;
                               _error = null;
                             }),
-                    child: Text(
-                      _isRegister ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Crea una',
+                      child: Text(
+                        _isRegister
+                            ? '¿Ya tienes cuenta? Inicia sesión'
+                            : '¿No tienes cuenta? Crea una',
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -227,7 +264,8 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
 }
 
 void _notify(BuildContext context, String title, IconData icon) {
-  if (context.mounted) showCustomNotification(context, title: title, icon: icon);
+  if (context.mounted)
+    showCustomNotification(context, title: title, icon: icon);
 }
 
 /// Pregunta si pasar a la cuenta las salas creadas como invitado (spec 001).
@@ -242,7 +280,10 @@ Future<void> _askMerge(
     context: context,
     builder: (dialogContext) => AlertDialog(
       backgroundColor: c.surface,
-      title: Text('¿Pasar tus salas a tu cuenta?', style: TextStyle(color: c.ink)),
+      title: Text(
+        '¿Pasar tus salas a tu cuenta?',
+        style: TextStyle(color: c.ink),
+      ),
       content: Text(
         rooms == 1
             ? 'Creaste 1 sala como invitado. Si la pasas a tu cuenta, no se borrará y podrás verla desde cualquier dispositivo.'
@@ -267,7 +308,9 @@ Future<void> _askMerge(
     if (context.mounted) {
       _notify(
         context,
-        merged == 1 ? '1 sala pasó a tu cuenta' : '$merged salas pasaron a tu cuenta',
+        merged == 1
+            ? '1 sala pasó a tu cuenta'
+            : '$merged salas pasaron a tu cuenta',
         AppIcons.check,
       );
     }
@@ -311,7 +354,9 @@ class _Field extends StatelessWidget {
       keyboardType: keyboardType,
       obscureText: obscure,
       maxLength: maxLength,
-      maxLengthEnforcement: maxLength != null ? MaxLengthEnforcement.enforced : null,
+      maxLengthEnforcement: maxLength != null
+          ? MaxLengthEnforcement.enforced
+          : null,
       autofillHints: autofill == null ? null : [autofill!],
       onFieldSubmitted: onSubmitted,
       style: TextStyle(color: c.ink),
@@ -323,7 +368,10 @@ class _Field extends StatelessWidget {
         suffixIcon: suffix,
         filled: true,
         fillColor: c.bg,
-        border: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide.none),
+        border: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide.none,
+        ),
         focusedBorder: OutlineInputBorder(
           borderRadius: radius,
           borderSide: BorderSide(color: c.study, width: 1.5),

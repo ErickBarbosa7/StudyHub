@@ -1,6 +1,6 @@
 # 001 — Cuentas opcionales y salas persistentes
 
-- **Estado:** En progreso
+- **Estado:** Implementado
 - **Fecha:** 2026-11-28
 - **Autor:** Erick Barbosa
 - **Relacionado:** `context/plan_seguridad.md` (Fase 2: token por usuario)
@@ -134,15 +134,15 @@ Sockets: handshake `auth: { token }`. Sin token válido → conexión rechazada.
 
 ## 7. Criterios de aceptación
 
-- [ ] Un usuario nuevo entra a una sala con nombre + código sin ver ninguna pantalla de login.
-- [ ] Un invitado crea cuenta desde dentro de una sala y sigue en la misma sala con el mismo avatar y autoría de mensajes/tareas.
-- [ ] Con cuenta, al iniciar sesión en otro navegador aparece "Mis salas" con las salas creadas.
+- [x] Un usuario nuevo entra a una sala con nombre + código sin ver ninguna pantalla de login.
+- [x] Un invitado crea cuenta desde dentro de una sala y sigue en la misma sala con el mismo avatar y autoría de mensajes/tareas.
+- [x] Con cuenta, al iniciar sesión en otro navegador aparece "Mis salas" con las salas creadas.
 - [x] Un socket sin token, o con token inválido/expirado, es rechazado.
 - [x] Enviar `send_message` con un `senderId` ajeno no permite suplantar: el servidor usa la identidad del token.
-- [ ] Solo el `owner` puede expulsar usuarios o borrar la sala.
-- [ ] Salas de invitado sin actividad desaparecen tras el TTL; salas de cuenta no.
-- [ ] Una cuenta con 10 salas propias no puede crear la 11.ª (`409`).
-- [ ] Un invitado con salas activas que inicia sesión ve un diálogo; solo si acepta, las salas pasan a su cuenta.
+- [x] Solo el `owner` puede expulsar usuarios o borrar la sala.
+- [x] Salas de invitado sin actividad desaparecen tras el TTL; salas de cuenta no.
+- [x] Una cuenta con 10 salas propias no puede crear la 11.ª (`409`).
+- [x] Un invitado con salas activas que inicia sesión ve un diálogo; solo si acepta, las salas pasan a su cuenta.
 - [x] 11 intentos de login fallidos en 15 min desde la misma IP devuelven 429.
 
 ## 8. Plan de tareas
@@ -159,14 +159,14 @@ Fase B — Cuentas
 - [x] `merge-guest` + diálogo de fusión tras login.
 
 Fase C — Salas persistentes
-- [ ] Cambios en `Room` (`ownerId`, `members`, `persistent`, `expireAt`) + script de migración.
-- [ ] Límite de 10 salas por cuenta.
-- [ ] `GET /api/me/rooms` y sección "Mis salas".
-- [ ] Aviso "guarda esta sala" para invitados.
+- [x] Cambios en `Room` (`ownerId`, `members`, `persistent`, `expireAt`) + script de migración.
+- [x] Límite de 10 salas por cuenta.
+- [x] `GET /api/me/rooms` y sección "Mis salas".
+- [x] Aviso "guarda esta sala" para invitados.
 
 Fase D — Cierre
-- [ ] Verificar criterios de aceptación.
-- [ ] Actualizar README y `context/plan_seguridad.md`.
+- [x] Verificar criterios de aceptación.
+- [x] Actualizar README y `context/plan_seguridad.md`.
 
 ## 9. Preguntas abiertas
 
@@ -185,3 +185,12 @@ Resueltas:
 - 2026-11-28: TTL 7 días, límite 10 salas, fusión con confirmación. Spec aprobado.
 - 2026-11-28: Fase A implementada. El refresh token es opaco (aleatorio, guardado como hash SHA-256 en `RefreshTokens` con TTL), no un JWT, así no hace falta `JWT_REFRESH_SECRET`. En el frontend la identidad vive en `AuthService` (singleton en `lib/data/services/auth_service.dart`), no en un provider de Riverpod; el provider llegará con la UI de cuentas en la Fase B. `send_message` ahora exige que el emisor esté en la sala.
 - 2026-11-28: Fase B implementada. Desvíos: contraseñas con `scrypt` de `node:crypto` (N=2^15) en lugar de argon2id, para evitar una dependencia nativa en Render; nivel de seguridad equivalente para este uso. Login/registro en un diálogo (`account_dialog.dart`) en vez de pantallas, con `AccountButton` en Home y en la pantalla de crear/unirse. `merge-guest` exige un `mergeToken` firmado (10 min) que el login emite solo si llega con token de invitado con salas; así nadie puede reclamar salas ajenas. Iniciar sesión cambia de identidad y reabre el socket; por eso solo se ofrece fuera de la sala. Registrarse desde dentro de la sala (aviso "guarda esta sala") queda en la Fase C. `POST /api/auth/guest` y `/register` también tienen límite (30 / 15 min por IP).
+- 2026-11-28: Fase C implementada. Desvíos:
+  - Se conserva el campo `hostId` como dueño en lugar de `ownerId` (renombrarlo obligaba a migrar datos y cambiar la app sin ganancia). Los miembros guardan solo `userId` y `joinedAt`; el rol se deduce de `hostId`.
+  - Caducidad de salas de invitado con un barrido cada hora (`services/roomLifecycle.ts`) en lugar de índice TTL de Mongo, para borrar también el chat y no borrar salas con gente conectada. La actividad (cualquier evento de socket con `roomId`) aplaza la caducidad 7 días, como mucho una escritura por sala y hora.
+  - Las salas ya **no se borran al quedar vacías**. En salas persistentes el dueño no se transfiere al salir; en las de invitado se mantiene la transferencia.
+  - Nuevo `DELETE /api/rooms/:roomId` (solo dueño) que expulsa a quien esté dentro con el evento `room_deleted`.
+  - Registrarse hace persistentes las salas propias del invitado (máx. 10, las más recientes). `merge-guest` también, y las que excedan el límite pasan a la cuenta pero siguen temporales.
+  - Migración idempotente al arrancar (`migrateRooms`): las salas existentes pasan a temporales con 7 días de margen.
+  - Aviso en la sala: chip "Guardar sala" (dueño invitado; abre registro sin opción de login) o "Temporal" (resto).
+- 2026-11-28: probado por el usuario; spec cerrado.

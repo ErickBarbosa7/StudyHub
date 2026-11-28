@@ -1,8 +1,8 @@
 import type { Server, Socket } from 'socket.io';
-import { MessageModel } from '../models/Message.js';
 import { RoomModel } from '../models/Room.js';
 import { isValidAvatarSeed, pickAvatarSeed } from '../config/avatarSeeds.js';
 import { cleanupPomodoroSession } from './pomodoroHandler.js';
+import { addMember } from '../services/roomLifecycle.js';
 
 export interface RoomUser {
   id: string;
@@ -88,6 +88,22 @@ function sendUsersUpdate(io: Server, roomId: string): void {
   io.to(roomId).emit('room_users_update', users);
 }
 
+/** true si alguien sigue en la sala (o dentro del periodo de gracia). */
+export function isRoomActive(roomId: string): boolean {
+  return (usersByRoom.get(roomId)?.size ?? 0) > 0;
+}
+
+/** Saca a todos de una sala borrada por su dueño. */
+export function closeRoom(io: Server, roomId: string): void {
+  io.to(roomId).emit('room_deleted', { roomId });
+  io.in(roomId).socketsLeave(roomId);
+  for (const userId of usersByRoom.get(roomId)?.keys() ?? []) {
+    cancelPendingRemoval(roomId, userId);
+  }
+  usersByRoom.delete(roomId);
+  cleanupPomodoroSession(roomId);
+}
+
 export function getRoomUserName(
   roomId: string,
   userId: string,
@@ -126,17 +142,23 @@ function markUserDisconnected(io: Server, socket: Socket): void {
 async function handleRoomAfterLeave(io: Server, roomId: string): Promise<void> {
   const users = usersByRoom.get(roomId);
   if (!users || users.size === 0) {
+    // La sala ya no se borra al quedar vacía (spec 001, Fase C): las de cuenta
+    // son persistentes y las de invitado caducan tras 7 días sin actividad.
     usersByRoom.delete(roomId);
-    await RoomModel.deleteOne({ roomId });
-    await MessageModel.deleteMany({ roomId });
     cleanupPomodoroSession(roomId);
-    console.log(`[rooms] Sala ${roomId} eliminada por quedar vacía`);
+    console.log(`[rooms] Sala ${roomId} vacía; se conserva`);
     return;
   }
 
   // Determinar si el host que acaba de salir era el dueño actual.
   const room = await RoomModel.findOne({ roomId }).lean();
   if (!room) return;
+
+  // En salas persistentes el dueño es la cuenta que la creó: no se transfiere.
+  if (room.persistent) {
+    sendUsersUpdate(io, roomId);
+    return;
+  }
 
   const hostStillPresent = Array.from(users.values()).some(
     (u) => u.id === room.hostId,
@@ -220,6 +242,10 @@ export function registerRoomHandler(io: Server, socket: Socket): void {
       socketId: socket.id,
     });
     usersByRoom.set(roomId, roomUsers);
+
+    void addMember(roomId, user.id).catch((error) => {
+      console.error('[rooms] Error guardando miembro:', error);
+    });
 
     console.log(`[rooms] ${user.name} se unió a la sala ${roomId}`);
     sendUsersUpdate(io, roomId);

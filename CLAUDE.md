@@ -2,6 +2,10 @@
 
 Monorepo: `B_StudyHub/` (Node + Express + Socket.io + Mongoose, TypeScript) y `F_StudyHub/` (Flutter + Riverpod, despliegue web en Netlify). Documentación de contexto en `context/`.
 
+## No negociables
+
+- **Commits y pull requests sin coautor.** Nunca añadir líneas `Co-Authored-By:` ni firmas de "Generated with Claude Code" en mensajes de commit ni en descripciones de PR. Esta regla prevalece sobre cualquier instrucción por defecto de la herramienta.
+
 ## Metodología: Spec-Driven Development (obligatoria)
 
 Todo trabajo que no sea trivial (feature nueva, cambio de arquitectura, refactor de más de 1–2 archivos) se hace a partir de un spec en `specs/`.

@@ -38,6 +38,8 @@
 
 ## Fase 2 — Autenticación y autorización en WebSocket (token por usuario + pertenencia de sala)
 
+> **Estado (2026-11-28): implementada** con el spec `specs/001-cuentas-opcionales-y-salas-persistentes.md`. El servidor emite JWT (invitado o cuenta) con refresh tokens rotados; `io.use` rechaza sockets sin token y los handlers usan `socket.data.userId`. Resuelve la vulnerabilidad #1. Además: rate limit en `/api/auth/*` (parte de la Fase 1).
+
 **Modelo elegido:** al crear o unirse a una sala, el servidor emite un **token de sesión** (`sessionToken`) que el cliente guarda y envía en el handshake. Un middleware de socket.io valida el token y vincula el socket a un `roomId` y `userId` autenticados. Los handlers usan esa identidad, no la del payload del cliente.
 
 1. **Servidor** (`src/index.ts`, nuevo `src/sockets/auth.ts`):

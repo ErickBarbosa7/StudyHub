@@ -1,3 +1,5 @@
+import '../../data/services/auth_service.dart';
+import '../widgets/my_rooms_section.dart';
 import '../widgets/account_button.dart';
 import '../../logic/auth_provider.dart';
 import '../../core/join_link.dart';
@@ -70,11 +72,18 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
     );
     _codeFocusNodes = List.generate(_codeLength, (_) => FocusNode());
 
-    // Con cuenta, el nombre ya se conoce: se rellena (se puede cambiar).
-    final account = ref.read(authProvider);
-    if (account != null && account.isAccount && account.displayName != null) {
-      _userNameController.text = account.displayName!;
-    }
+    // Con cuenta, el nombre ya se conoce: se rellena (se puede cambiar). Se
+    // espera a que la sesión guardada termine de cargar.
+    AuthService.instance.load().then((_) {
+      final account = AuthService.instance.user.value;
+      if (mounted &&
+          account != null &&
+          account.isAccount &&
+          account.displayName != null &&
+          _userNameController.text.isEmpty) {
+        _userNameController.text = account.displayName!;
+      }
+    });
 
     // Entró desde un enlace/QR de invitación: directo a "Unirse" con el código.
     final invited = codeFromCurrentUrl();
@@ -181,6 +190,26 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
         _fillCode(alphanumeric);
       }
     } catch (_) {}
+  }
+
+  /// Entra a una sala de "Mis salas" con el nombre escrito o el de la cuenta.
+  Future<void> _joinSaved(String roomCode) async {
+    final account = ref.read(authProvider);
+    final typed = _userNameController.text.trim();
+    final userName = typed.isNotEmpty ? typed : (account?.displayName ?? '');
+    if (userName.isEmpty) {
+      _formKey.currentState?.validate();
+      return;
+    }
+    final joined = await ref
+        .read(roomProvider.notifier)
+        .joinRoomByCode(roomCode: roomCode, userName: userName);
+    if (!mounted || joined) return;
+    final error = ref.read(roomProvider).error;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(error ?? 'No se pudo entrar a la sala.')),
+    );
+    ref.read(roomProvider.notifier).clearError();
   }
 
   Future<void> _submit() async {
@@ -718,6 +747,8 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                                 ),
                         ),
                       ),
+                      // Con cuenta: salas guardadas (spec 001, Fase C).
+                      MyRoomsSection(onJoin: _joinSaved),
                     ],
                   ),
                 ),

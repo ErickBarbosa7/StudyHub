@@ -43,6 +43,42 @@ class ApiService {
     return Room.fromJson(json);
   }
 
+  Future<Map<String, String>> _authHeaders() async => {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ${await AuthService.instance.getValidAccessToken()}',
+      };
+
+  /// Salas propias y en las que participa la cuenta (spec 001, Fase C).
+  Future<List<MyRoom>> listMyRooms() async {
+    final response = await http
+        .get(Uri.parse('$kApiBaseUrl/api/me/rooms'), headers: await _authHeaders())
+        .timeout(_requestTimeout);
+    if (response.statusCode != 200) {
+      throw Exception('No se pudieron cargar tus salas');
+    }
+    final json = jsonDecode(response.body) as Map<String, dynamic>;
+    return (json['rooms'] as List<dynamic>)
+        .map((r) => MyRoom.fromJson(r as Map<String, dynamic>))
+        .toList();
+  }
+
+  /// Borra una sala propia. Quien esté dentro sale de ella.
+  Future<void> deleteRoom(String roomId) async {
+    final response = await http
+        .delete(
+          Uri.parse('$kApiBaseUrl/api/rooms/${Uri.encodeComponent(roomId)}'),
+          headers: await _authHeaders(),
+        )
+        .timeout(_requestTimeout);
+    if (response.statusCode != 204) {
+      String message = 'No se pudo borrar la sala';
+      try {
+        message = (jsonDecode(response.body) as Map<String, dynamic>)['error'] as String? ?? message;
+      } catch (_) {}
+      throw Exception(message);
+    }
+  }
+
   Future<Room> getRoom(String roomId) async {
     final response = await http
         .get(

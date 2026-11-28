@@ -10,6 +10,7 @@ import {
   register,
 } from '../controllers/authController.js';
 import { optionalAuth, requireAuth } from '../middleware/requireAuth.js';
+import { listMyRooms } from '../controllers/roomController.js';
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 
@@ -44,3 +45,4 @@ authRoutes.post('/merge-guest', requireAuth, mergeGuest);
 export const meRoutes = Router();
 
 meRoutes.get('/', requireAuth, me);
+meRoutes.get('/rooms', requireAuth, listMyRooms);

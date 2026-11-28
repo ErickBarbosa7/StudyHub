@@ -1,3 +1,4 @@
+import 'temporary_room_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -200,6 +201,10 @@ class RoomHeader extends ConsumerWidget {
                 icon: AppIcons.qrCode,
                 tooltip: 'Mostrar código QR',
                 onPressed: () => QrDisplaySheet.show(context, room.roomId),
+              ),
+              const SizedBox(width: 10),
+              TemporaryRoomChip(
+                compact: !wide || MediaQuery.sizeOf(context).width < 1280,
               ),
             ],
             // Spotify centrado en el espacio libre del encabezado (spec 002 v2).
@@ -548,6 +553,11 @@ class _MembersSheet extends ConsumerWidget {
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: SpotifyNowPlaying(),
+                ),
+                const SizedBox(height: 12),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: TemporaryRoomChip(),
                 ),
                 const SizedBox(height: 12),
                 const ThemeToggleRow(),

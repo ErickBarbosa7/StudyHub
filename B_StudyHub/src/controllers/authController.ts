@@ -12,6 +12,7 @@ import {
   type UserKind,
 } from '../auth/tokens.js';
 import { getDummyHash, hashPassword, verifyPassword } from '../auth/password.js';
+import { persistOwnedRooms } from '../services/roomLifecycle.js';
 
 const MAX_DISPLAY_NAME_LENGTH = 15;
 
@@ -138,7 +139,9 @@ export async function register(req: Request, res: Response): Promise<void> {
       );
     }
     user ??= await UserModel.create(fields);
-    await sendSession(res, toPublicUser(user), 201);
+    // Las salas que creó como invitado pasan a ser persistentes (máx. 10).
+    const savedRooms = await persistOwnedRooms(user._id.toString());
+    await sendSession(res, toPublicUser(user), 201, { savedRooms });
   } catch (error) {
     // Carrera entre dos registros con el mismo email: el índice único decide.
     if ((error as { code?: number }).code === 11000) {
@@ -196,7 +199,13 @@ export async function mergeGuest(req: Request, res: Response): Promise<void> {
   }
 
   const result = await RoomModel.updateMany({ hostId: guestId }, { hostId: accountId });
-  res.json({ merged: result.modifiedCount });
+  await RoomModel.updateMany(
+    { hostId: accountId, 'members.userId': { $ne: accountId } },
+    { $push: { members: { userId: accountId, joinedAt: new Date() } } },
+  );
+  // Por encima del límite de 10 siguen siendo temporales, pero ya son suyas.
+  const saved = await persistOwnedRooms(accountId);
+  res.json({ merged: result.modifiedCount, saved });
 }
 
 /** POST /api/auth/logout — revoca el refresh token. */

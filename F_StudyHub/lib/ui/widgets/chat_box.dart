@@ -314,7 +314,7 @@ class _EmptyChat extends StatelessWidget {
             ),
             SizedBox(height: 6),
             Text(
-              'Toca un mensaje para reaccionar. Se borran al salir de la sala.',
+              'Toca un mensaje para reaccionar.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: c.muted,

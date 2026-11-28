@@ -134,6 +134,11 @@ class RoomNotifier extends StateNotifier<RoomState> {
       state = const RoomState();
     });
 
+    _socketService.on('room_deleted', (_) {
+      debugPrint('[room] El dueño borró la sala');
+      endSession(message: 'El dueño borró esta sala.');
+    });
+
     _socketService.on('room_not_found', (_) {
       debugPrint('[room] La sala ya no existe en el servidor');
       endSession(message: 'La sala ya no existe o ha expirado.');
@@ -233,6 +238,18 @@ class RoomNotifier extends StateNotifier<RoomState> {
         error:
             'No se pudo conectar con el servidor. Verifica tu conexión a internet e inténtalo de nuevo.',
       );
+    }
+  }
+
+  /// Vuelve a leer la sala del servidor (p. ej. tras registrarse se guarda).
+  Future<void> refreshRoom() async {
+    final room = state.room;
+    if (room == null) return;
+    try {
+      final fresh = await _apiService.getRoom(room.roomId);
+      if (state.room?.roomId == fresh.roomId) state = state.copyWith(room: fresh);
+    } catch (e) {
+      debugPrint('[room] No se pudo refrescar la sala: $e');
     }
   }
 
