@@ -10,6 +10,7 @@ import 'package:studyhub/data/models/message_model.dart';
 import 'package:studyhub/data/models/room_model.dart';
 import 'package:studyhub/data/models/user_model.dart';
 import 'package:studyhub/data/services/api_service.dart';
+import 'package:studyhub/data/services/sound_service.dart';
 import 'package:studyhub/data/services/websocket_service.dart';
 import 'package:studyhub/logic/chat_provider.dart';
 import 'package:studyhub/logic/room_provider.dart';
@@ -45,6 +46,15 @@ class _FakeWebSocketService extends WebSocketService {
   ];
 }
 
+/// Sin plugin de audio en tests: los sonidos no hacen nada.
+class _SilentSoundNotifier extends SoundNotifier {
+  @override
+  Future<void> playChatMessageSound() async {}
+
+  @override
+  Future<void> playTaskNotificationSound() async {}
+}
+
 class _TestRoomNotifier extends RoomNotifier {
   _TestRoomNotifier(super.ref, super.api, super.socket, RoomState initial) {
     state = initial;
@@ -74,6 +84,7 @@ Future<(ProviderContainer, _FakeWebSocketService)> _container() async {
   final container = ProviderContainer(
     overrides: [
       socketServiceProvider.overrideWithValue(socket),
+      soundProvider.overrideWith((ref) => _SilentSoundNotifier()),
       roomProvider.overrideWith(
         (ref) => _TestRoomNotifier(
           ref,
@@ -260,6 +271,7 @@ void main() {
           ProviderScope(
             overrides: [
               socketServiceProvider.overrideWithValue(socket),
+      soundProvider.overrideWith((ref) => _SilentSoundNotifier()),
               roomProvider.overrideWith(
                 (ref) => _TestRoomNotifier(
                   ref,

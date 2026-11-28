@@ -83,6 +83,8 @@ abstract final class AppIcons {
   static const IconData scanQrCode = IconData(58870, fontFamily: _family);
   /// send
   static const IconData send = IconData(57682, fontFamily: _family);
+  /// settings
+  static const IconData settings = IconData(57684, fontFamily: _family);
   /// skip-back
   static const IconData skipBack = IconData(57695, fontFamily: _family);
   /// skip-forward

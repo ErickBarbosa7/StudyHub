@@ -1,6 +1,6 @@
 # 004 — Módulo de configuración (sonidos, perfil y sala)
 
-- **Estado:** Aprobado
+- **Estado:** En progreso
 - **Fecha:** 2026-11-28
 - **Autor:** Erick Barbosa
 - **Relacionado:** `specs/001-cuentas-opcionales-y-salas-persistentes.md` (cuentas), `F_StudyHub/lib/data/services/sound_service.dart`
@@ -120,8 +120,8 @@ F_StudyHub/assets/audio/sounds/
 Fase A — Sonidos (solo frontend)
 - [x] Crear carpetas por evento, declararlas en `pubspec.yaml` y documentar formato y licencias.
 - [ ] Erick: añadir sonidos (5–8 por evento) y registrarlos en `assets/audio/sounds/LICENSES.md`.
-- [ ] `sound_catalog.dart`, `settings_provider.dart` (local), `SoundService` con sonido y volumen elegidos.
-- [ ] Hoja de Configuración con sección Sonidos y engranaje en sala e inicio.
+- [x] `sound_catalog.dart`, `settings_provider.dart` (local), `SoundService` con sonido y volumen elegidos.
+- [x] Hoja de Configuración con sección Sonidos y engranaje en sala e inicio.
 
 Fase B — Perfil
 - [ ] Cambiar nombre dentro de la sala (`set_name`).
@@ -146,3 +146,4 @@ Resueltas (2026-11-28):
 
 - 2026-11-28: creación.
 - 2026-11-28: aprobado. Decisiones de la sección 9; carpetas de sonidos creadas.
+- 2026-11-28: Fase A implementada. Las preferencias de sonido viven en `SoundNotifier` (`sound_service.dart`: volumen, sonido por evento, sonido del chat) en lugar de un `settings_provider` aparte; el provider general llegará con perfil y sala. La hoja (`lib/ui/settings/settings_sheet.dart`) también agrupa el tema. Engranaje en el inicio, en la pantalla de crear/unirse y en el encabezado de la sala (en celular, dentro de la hoja de miembros). La vista previa suena aunque el sonido esté silenciado. Los reproductores de audio se crean al primer sonido.

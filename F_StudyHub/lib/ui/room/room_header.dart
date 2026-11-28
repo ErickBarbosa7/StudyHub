@@ -1,3 +1,4 @@
+import '../settings/settings_sheet.dart';
 import 'temporary_room_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -229,6 +230,8 @@ class RoomHeader extends ConsumerWidget {
             if (!wide) ...[chatToggle, const SizedBox(width: 10)],
             // Esta rama solo se alcanza en tablet y laptop; en celular la fila
             // está llena y el toggle vive en la hoja de miembros.
+            const SettingsButton(),
+            const SizedBox(width: 10),
             const ThemeToggleIconButton(),
             const SizedBox(width: 10),
             RoomIconButton(
@@ -558,6 +561,15 @@ class _MembersSheet extends ConsumerWidget {
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: TemporaryRoomChip(),
+                ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => showSettingsSheet(context),
+                    icon: const Icon(AppIcons.settings, size: 18),
+                    label: const Text('Configuración'),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 const ThemeToggleRow(),

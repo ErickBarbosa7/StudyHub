@@ -1,3 +1,4 @@
+import '../settings/settings_sheet.dart';
 import '../../data/services/auth_service.dart';
 import '../widgets/my_rooms_section.dart';
 import '../widgets/account_button.dart';
@@ -490,6 +491,8 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
           actions: [
             const AccountButton(showLabel: false),
             const SizedBox(width: 8),
+            const SettingsButton(),
+            const SizedBox(width: 8),
             TextButton.icon(
               onPressed: () => showOnboardingTour(
                 context,
@@ -565,6 +568,8 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const AccountButton(),
+                      const SizedBox(width: 8),
+                      const SettingsButton(),
                       const SizedBox(width: 8),
                       TextButton.icon(
                         onPressed: () => showOnboardingTour(

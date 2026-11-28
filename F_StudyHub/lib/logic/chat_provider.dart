@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/legacy.dart'
 import '../data/models/message_model.dart';
 import '../data/services/websocket_service.dart';
 import 'room_provider.dart';
+import '../data/services/sound_service.dart';
 import 'socket_provider.dart';
 
 class ChatState {
@@ -70,6 +71,10 @@ class ChatNotifier extends StateNotifier<ChatState> {
     _socketService.on('new_message', (data) {
       final message = Message.fromJson(data as Map<String, dynamic>);
       _removeTyping(message.senderId);
+      // Sonido solo para mensajes de otras personas (spec 004).
+      if (message.senderId != _senderId) {
+        _roomProvider.read(soundProvider.notifier).playChatMessageSound();
+      }
       state = state.copyWith(
         messages: [...state.messages, message],
         unreadCount: _isChatVisible ? 0 : state.unreadCount + 1,
