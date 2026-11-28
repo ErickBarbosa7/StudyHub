@@ -137,9 +137,14 @@ class RoomNotifier extends StateNotifier<RoomState> {
     _socketService.on('room_updated', (data) {
       final map = data as Map<String, dynamic>;
       final room = state.room;
-      final name = map['name'] as String?;
-      if (room == null || map['roomId'] != room.roomId || name == null) return;
-      state = state.copyWith(room: room.copyWith(name: name));
+      if (room == null || map['roomId'] != room.roomId) return;
+      state = state.copyWith(
+        room: room.copyWith(
+          name: map['name'] as String?,
+          shortBreakMinutes: (map['shortBreakMinutes'] as num?)?.toInt(),
+          longBreakMinutes: (map['longBreakMinutes'] as num?)?.toInt(),
+        ),
+      );
     });
 
     _socketService.on('room_deleted', (_) {
@@ -415,6 +420,30 @@ class RoomNotifier extends StateNotifier<RoomState> {
       final updated = await _apiService.renameRoom(room.roomId, trimmed);
       if (state.room?.roomId == updated.roomId) {
         state = state.copyWith(room: state.room!.copyWith(name: updated.name));
+      }
+      return null;
+    } catch (e) {
+      return e.toString().replaceFirst('Exception: ', '');
+    }
+  }
+
+  /// Cambia los descansos de la sala (solo dueño).
+  Future<String?> setBreaks({int? shortMinutes, int? longMinutes}) async {
+    final room = state.room;
+    if (room == null) return 'No estás en una sala.';
+    try {
+      final updated = await _apiService.updateRoom(
+        room.roomId,
+        shortBreakMinutes: shortMinutes,
+        longBreakMinutes: longMinutes,
+      );
+      if (state.room?.roomId == updated.roomId) {
+        state = state.copyWith(
+          room: state.room!.copyWith(
+            shortBreakMinutes: updated.shortBreakMinutes,
+            longBreakMinutes: updated.longBreakMinutes,
+          ),
+        );
       }
       return null;
     } catch (e) {

@@ -155,7 +155,7 @@ Todos los eventos deben estar tipados mediante Interfaces en TypeScript en el ba
 - *(Pendiente)* Con las 23 macetas consumidas no queda nada libre: no hay límite de personas por sala, así que en salas muy grandes el selector se queda sin opciones. Valorar un tope de participantes más adelante.
 - *(Emite Cliente)* `set_name`: `{ roomId, name }` -> Cambia el nombre visible (1–15 caracteres) del usuario del token; responde con `room_users_update`.
 - *(Emite Servidor)* `kicked`: `{ roomId: string }` -> Solo al usuario expulsado.
-- *(REST + Emite Servidor)* `PATCH /api/rooms/:roomId` `{ name }` (solo dueño) -> emite `room_updated`: `{ roomId, name }` a la sala.
+- *(REST + Emite Servidor)* `PATCH /api/rooms/:roomId` `{ name?, shortBreakMinutes? (1–60), longBreakMinutes? (1–90) }` (solo dueño) -> emite `room_updated` con la sala completa; el Pomodoro usa esos descansos.
 - *(Emite Servidor)* `room_deleted`: `{ roomId }` -> Broadcast a sala cuando el dueño la borra con `DELETE /api/rooms/:roomId`; el cliente cierra la sesión de sala.
 - *(Ciclo de vida, spec 001)* Las salas ya no se borran al quedar vacías: las de cuenta (`persistent: true`) se conservan; las de invitado caducan tras 7 días sin actividad (cualquier evento con `roomId` aplaza `expireAt`).
 - *(Emite Servidor)* `user_kicked`: `{ userId: string, userName: string }` -> Broadcast a sala completa.

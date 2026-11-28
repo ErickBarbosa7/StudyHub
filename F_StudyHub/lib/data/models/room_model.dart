@@ -5,6 +5,8 @@ class Room {
     required this.hostId,
     this.persistent = false,
     this.expireAt,
+    this.shortBreakMinutes = 5,
+    this.longBreakMinutes = 15,
   });
 
   final String roomId;
@@ -19,6 +21,10 @@ class Room {
   /// Cuándo se borra una sala temporal si nadie la usa.
   final DateTime? expireAt;
 
+  /// Descansos configurados por el dueño (spec 004).
+  final int shortBreakMinutes;
+  final int longBreakMinutes;
+
   factory Room.fromJson(Map<String, dynamic> json) {
     final expire = json['expireAt'] as String?;
     return Room(
@@ -27,6 +33,8 @@ class Room {
       hostId: json['hostId'] as String,
       persistent: json['persistent'] as bool? ?? false,
       expireAt: expire == null ? null : DateTime.tryParse(expire),
+      shortBreakMinutes: (json['shortBreakMinutes'] as num?)?.toInt() ?? 5,
+      longBreakMinutes: (json['longBreakMinutes'] as num?)?.toInt() ?? 15,
     );
   }
 
@@ -36,15 +44,19 @@ class Room {
         'hostId': hostId,
         'persistent': persistent,
         if (expireAt != null) 'expireAt': expireAt!.toIso8601String(),
+        'shortBreakMinutes': shortBreakMinutes,
+        'longBreakMinutes': longBreakMinutes,
       };
 
-  Room copyWith({String? hostId, String? name}) {
+  Room copyWith({String? hostId, String? name, int? shortBreakMinutes, int? longBreakMinutes}) {
     return Room(
       roomId: roomId,
       name: name ?? this.name,
       hostId: hostId ?? this.hostId,
       persistent: persistent,
       expireAt: expireAt,
+      shortBreakMinutes: shortBreakMinutes ?? this.shortBreakMinutes,
+      longBreakMinutes: longBreakMinutes ?? this.longBreakMinutes,
     );
   }
 }

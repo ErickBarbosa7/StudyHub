@@ -9,6 +9,8 @@ abstract final class AppIcons {
 
   /// arrow-left
   static const IconData arrowLeft = IconData(57416, fontFamily: _family);
+  /// bell
+  static const IconData bell = IconData(57433, fontFamily: _family);
   /// book-open
   static const IconData bookOpen = IconData(57439, fontFamily: _family);
   /// check

@@ -1,3 +1,4 @@
+import 'preferences_provider.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riverpod;
@@ -201,6 +202,8 @@ class ChatNotifier extends StateNotifier<ChatState> {
     final roomId = _roomId;
     final userId = _senderId;
     if (roomId == null || userId == null) return;
+    // Privacidad (spec 005): con la opción apagada no se avisa que escribes.
+    if (isTyping && !_roomProvider.read(preferencesProvider).shareTyping) return;
 
     if (!isTyping) {
       if (!_typingSent) return;

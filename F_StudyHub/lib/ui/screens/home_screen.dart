@@ -1,3 +1,4 @@
+import '../../ui/widgets/custom_snackbar.dart';
 import '../widgets/account_button.dart';
 import '../../core/join_link.dart';
 import 'dart:math' as math;
@@ -59,9 +60,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (next.error != null && next.error != previous?.error) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(next.error!)));
+          showAppMessage(context, next.error!, error: true);
           ref.read(roomProvider.notifier).clearError();
         });
       }

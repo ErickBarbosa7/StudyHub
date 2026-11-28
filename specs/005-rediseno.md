@@ -73,6 +73,14 @@ Fase B — Menos saturación, móvil primero (pedida por Erick el 2026-11-28)
 - [x] El dueño puede **renombrar la sala** desde Configuración → Sala (`PATCH /api/rooms/:roomId`, evento `room_updated`).
 - [x] Cambiar tu nombre dentro de la sala (evento `set_name`).
 
+Fase C — Configuración por categorías y más opciones (2026-11-28)
+- [x] Configuración navegable: móvil = lista (con tu perfil arriba) → página por categoría; escritorio (≥ 840 px) = diálogo de dos paneles (menú y página).
+- [x] Categorías: Perfil y cuenta · Sala · Sonidos · Notificaciones · Chat · Spotify · Apariencia y accesibilidad · Ayuda.
+- [x] Nuevas opciones: descansos corto/largo por sala (dueño; `PATCH /api/rooms/:roomId`), aviso del navegador al terminar una fase, vibración, tiempo en el título de la pestaña, vistas previas de enlaces on/off, mostrar "escribiendo" on/off, tamaño de texto (4 niveles), reducir animaciones, cerrar sesión de la cuenta (sale de la sala), ver tutorial.
+- [x] Spotify en móvil: mini reproductor sobre la navegación inferior (solo si suena algo) y tarjeta grande en Configuración → Spotify.
+- [x] Avisos en escritorio (≥ 1024 px): toast compacto arriba a la derecha, bajo el encabezado, con ✕ y cierre automático. Tablet y móvil conservan la barra inferior. Todos los `SnackBar` sueltos pasan por `showAppMessage`.
+- [x] Textos generales: "Organízate y concéntrate en equipo", modo "Enfoque" en lugar de "Estudio", tutorial sin hablar solo de estudiar.
+
 Fases siguientes
 - [ ] Definir con Erick qué más se rediseña (Pomodoro, tareas, chat, inicio). Pendiente también revisar los textos que hablan solo de "estudiar" (lema del inicio, tutorial).
 

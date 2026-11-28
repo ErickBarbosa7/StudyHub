@@ -1,3 +1,4 @@
+import '../../ui/widgets/custom_snackbar.dart';
 import '../settings/settings_sheet.dart';
 import 'temporary_room_chip.dart';
 import 'package:flutter/material.dart';
@@ -12,13 +13,10 @@ import '../../logic/room_provider.dart';
 import '../widgets/qr_display.dart';
 import 'room_widgets.dart';
 import 'spotify_now_playing.dart';
-import '../../logic/spotify_provider.dart';
 
 void _copyCode(BuildContext context, String roomId) {
   Clipboard.setData(ClipboardData(text: roomId));
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text('Código $roomId copiado al portapapeles')),
-  );
+  showAppMessage(context, 'Código $roomId copiado al portapapeles');
 }
 
 /// Barra superior de la sala: nombre, código, personas, chat y ayuda.
@@ -144,10 +142,9 @@ class RoomHeader extends ConsumerWidget {
                   ),
                 ),
               ),
-              // Móvil (spec 005): solo lo esencial. Spotify aparece como
-              // carátula únicamente cuando algo suena; conectarlo y todo lo
-              // personal está en Configuración.
-              const _PhoneNowPlaying(),
+              // Móvil (spec 005): solo lo esencial. Spotify va en un mini
+              // reproductor sobre la navegación inferior; lo personal, en
+              // Configuración.
               chatToggle,
               SizedBox(width: gap),
               _PeopleButton(count: users.length, onPressed: openMembers),
@@ -590,21 +587,6 @@ class _MembersSheet extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Carátula de Spotify en el encabezado móvil, solo mientras suena algo.
-class _PhoneNowPlaying extends ConsumerWidget {
-  const _PhoneNowPlaying();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final playing = ref.watch(spotifyProvider.select((s) => s.nowPlaying != null));
-    if (!playing || MediaQuery.sizeOf(context).width < 360) return const SizedBox.shrink();
-    return const Padding(
-      padding: EdgeInsets.only(right: 8),
-      child: SpotifyNowPlaying(compact: true),
     );
   }
 }

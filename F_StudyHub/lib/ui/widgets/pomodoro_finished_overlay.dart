@@ -50,7 +50,7 @@ class _PomodoroFinishedOverlayState extends State<PomodoroFinishedOverlay> {
         ? 'Descanso terminado'
         : '¡Tiempo completado!';
     final subtitle = breakEnded
-        ? 'De vuelta al estudio.'
+        ? 'De vuelta al enfoque.'
         : 'Tu descanso está listo.';
     final accent = breakEnded ? c.study : c.rest;
 

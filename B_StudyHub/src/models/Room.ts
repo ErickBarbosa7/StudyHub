@@ -48,6 +48,9 @@ export const RoomSchema = new Schema(
     persistent: { type: Boolean, required: true, default: false },
     expireAt: { type: Date },
     members: { type: [MemberSubSchema], default: [] },
+    // Descansos en minutos, configurables por el dueño (spec 004).
+    shortBreakMinutes: { type: Number, default: 5, min: 1, max: 60 },
+    longBreakMinutes: { type: Number, default: 15, min: 1, max: 90 },
   },
   {
     timestamps: true,

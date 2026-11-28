@@ -1,3 +1,4 @@
+import '../../logic/preferences_provider.dart';
 import 'confirm_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -158,6 +159,7 @@ class _ChatBoxState extends ConsumerState<ChatBox> {
     // Solo se observa lo que se dibuja: los no leídos y errores no la reconstruyen.
     final messages = ref.watch(chatProvider.select((s) => s.messages));
     final replyingTo = ref.watch(chatProvider.select((s) => s.replyingTo));
+    final showPreviews = ref.watch(preferencesProvider.select((p) => p.linkPreviews));
     final isHost = ref.watch(
       roomProvider.select((s) => s.room != null && s.room!.hostId == s.localUser?.id),
     );
@@ -194,9 +196,7 @@ class _ChatBoxState extends ConsumerState<ChatBox> {
       if (next.error != null && next.error != previous?.error) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(next.error!)));
+          showAppMessage(context, next.error!, error: true);
           ref.read(chatProvider.notifier).clearError();
         });
       }
@@ -226,6 +226,7 @@ class _ChatBoxState extends ConsumerState<ChatBox> {
                 key: _itemKeys.putIfAbsent(message.id, GlobalKey.new),
                 message: message,
                 highlighted: _highlightId == message.id,
+                showPreview: showPreviews,
                 onReply: () => _startReply(message),
                 onTapQuote: message.replyTo == null
                     ? null
@@ -431,8 +432,10 @@ class _MessageItem extends StatelessWidget {
     required this.onReply,
     this.onTapQuote,
     this.highlighted = false,
+    this.showPreview = true,
   });
 
+  final bool showPreview;
   final VoidCallback onReply;
   final VoidCallback? onTapQuote;
   final bool highlighted;
@@ -541,6 +544,7 @@ class _MessageItem extends StatelessWidget {
                           isOwn: isOwn,
                           showLabel: showHeader,
                           onTapQuote: onTapQuote,
+                          showPreview: showPreview,
                         ),
                       ),
                     ),
@@ -924,9 +928,11 @@ class _MessageBubble extends StatelessWidget {
     required this.isOwn,
     required this.showLabel,
     this.onTapQuote,
+    this.showPreview = true,
   });
 
   final VoidCallback? onTapQuote;
+  final bool showPreview;
   final Message message;
   final bool isOwn;
 
@@ -985,7 +991,7 @@ class _MessageBubble extends StatelessWidget {
               ),
               linkColor: isOwn ? c.onAccent : c.study,
             ),
-            if (message.linkPreview case final preview?)
+            if (message.linkPreview case final preview? when showPreview)
               LinkPreviewCard(preview: preview, onDark: isOwn),
             const SizedBox(height: 3),
             Align(

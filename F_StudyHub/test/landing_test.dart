@@ -62,7 +62,7 @@ void main() {
         // Presentación a la izquierda y formulario directo a la derecha.
         // El nombre de la app en grande y su frase.
         expect(find.text('StudyHub', findRichText: true), findsOneWidget);
-        expect(find.text('Estudia y concéntrate en equipo.'), findsOneWidget);
+        expect(find.text('Organízate y concéntrate en equipo.'), findsOneWidget);
         expect(find.text('Empieza ahora'), findsOneWidget);
         expect(find.text('Crear sala'), findsWidgets);
         expect(find.text('Crear o unirse a una sala'), findsNothing);
@@ -91,7 +91,7 @@ void main() {
         expect(tester.takeException(), isNull);
         // Mismo lenguaje visual que en laptop: nombre grande y frase.
         expect(find.text('StudyHub', findRichText: true), findsOneWidget);
-        expect(find.text('Estudia y concéntrate en equipo.'), findsOneWidget);
+        expect(find.text('Organízate y concéntrate en equipo.'), findsOneWidget);
         expect(find.text('Crear o unirse a una sala'), findsOneWidget);
         expect(find.text('Empieza ahora'), findsNothing);
       },

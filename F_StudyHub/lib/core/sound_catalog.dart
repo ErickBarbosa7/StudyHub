@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' show FutureProvider;
 /// Eventos que suenan (spec 004). Cada uno tiene su carpeta en
 /// `assets/audio/sounds/<folder>/` y un sonido predeterminado.
 enum SoundEvent {
-  focusEnd('focus_end', 'Fin de estudio', 'audio/focus_end.mp3'),
+  focusEnd('focus_end', 'Fin de enfoque', 'audio/focus_end.mp3'),
   breakEnd('break_end', 'Fin de descanso', 'audio/break_end.mp3'),
   taskNew('task_new', 'Tarea nueva', 'audio/task_notification.mp3'),
   chatMessage('chat_message', 'Mensaje nuevo', 'audio/task_notification.mp3');

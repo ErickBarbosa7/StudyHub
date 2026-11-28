@@ -1,3 +1,4 @@
+import 'logic/preferences_provider.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -121,6 +122,7 @@ class StudyHubApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeProvider);
+    final prefs = ref.watch(preferencesProvider);
 
     return InactivityDetector(
       child: MaterialApp(
@@ -131,11 +133,19 @@ class StudyHubApp extends ConsumerWidget {
         builder: (context, child) {
           // Iconos de la barra de estado legibles sobre el fondo del modo activo.
           final isDark = Theme.of(context).brightness == Brightness.dark;
-          return AnnotatedRegion<SystemUiOverlayStyle>(
-            value: isDark
-                ? SystemUiOverlayStyle.light
-                : SystemUiOverlayStyle.dark,
-            child: child!,
+          // Tamaño de texto y animaciones según Configuración (spec 005).
+          final media = MediaQuery.of(context);
+          return MediaQuery(
+            data: media.copyWith(
+              textScaler: TextScaler.linear(prefs.textScale),
+              disableAnimations: media.disableAnimations || prefs.reduceMotion,
+            ),
+            child: AnnotatedRegion<SystemUiOverlayStyle>(
+              value: isDark
+                  ? SystemUiOverlayStyle.light
+                  : SystemUiOverlayStyle.dark,
+              child: child!,
+            ),
           );
         },
         // No se usa `home`: es incompatible con onGenerateInitialRoutes.

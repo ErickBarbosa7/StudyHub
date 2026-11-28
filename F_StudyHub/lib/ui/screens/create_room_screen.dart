@@ -4,12 +4,14 @@ import '../widgets/account_button.dart';
 import '../../logic/auth_provider.dart';
 import '../../core/join_link.dart';
 import "../widgets/custom_snackbar.dart";
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lottie/lottie.dart';
+
 import '../../core/app_icons.dart';
 
 import '../../core/theme.dart';
@@ -205,8 +207,10 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
         .joinRoomByCode(roomCode: roomCode, userName: userName);
     if (!mounted || joined) return;
     final error = ref.read(roomProvider).error;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error ?? 'No se pudo entrar a la sala.')),
+    showAppMessage(
+      context,
+      error ?? 'No se pudo entrar a la sala.',
+      error: true,
     );
     ref.read(roomProvider.notifier).clearError();
   }
@@ -246,15 +250,13 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
       if (isNotFound) {
         _showNotFoundSheet();
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              error ??
-                  (_mode == _FormMode.create
-                      ? 'No se pudo crear la sala. Intenta de nuevo.'
-                      : 'Código no válido. Verifica que esté bien escrito e intenta de nuevo.'),
-            ),
-          ),
+        showAppMessage(
+          context,
+          error ??
+              (_mode == _FormMode.create
+                  ? 'No se pudo crear la sala. Intenta de nuevo.'
+                  : 'Código no válido. Verifica que esté bien escrito e intenta de nuevo.'),
+          error: true,
         );
       }
       ref.read(roomProvider.notifier).clearError();
@@ -287,7 +289,8 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
             Text(
               'No se encontró una sala con ese código. Verifica que esté bien escrito e intenta de nuevo.',
               textAlign: TextAlign.center,
-              style: AppType.secondaryItalic(context: context,
+              style: AppType.secondaryItalic(
+                context: context,
                 size: AppType.sizeBodyMedium,
                 color: c.muted,
               ),
@@ -314,10 +317,7 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(
           '¿Expulsar a ${user.name}?',
-          style: TextStyle(
-            color: c.ink,
-            fontWeight: AppType.weightSemiBold,
-          ),
+          style: TextStyle(color: c.ink, fontWeight: AppType.weightSemiBold),
         ),
         content: Text(
           '${user.name} será removido de la sala. Podrá volver a unirse con el mismo código.',
@@ -354,10 +354,7 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(
           '¿Salir de la sala?',
-          style: TextStyle(
-            color: c.ink,
-            fontWeight: AppType.weightSemiBold,
-          ),
+          style: TextStyle(color: c.ink, fontWeight: AppType.weightSemiBold),
         ),
         content: Text(
           'Puedes volver a entrar con el código. Las salas de invitado se borran tras 7 días sin uso; las de cuenta se guardan.',
@@ -398,13 +395,10 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
       if (next.sessionEnded && !(previous?.sessionEnded ?? false)) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                next.error ??
-                    'Se perdió la conexión. Tu sesión se cerró.',
-              ),
-            ),
+          showAppMessage(
+            context,
+            next.error ?? 'Se perdió la conexión. Tu sesión se cerró.',
+            error: true,
           );
           Navigator.of(context).popUntil((route) => route.isFirst);
           ref.read(roomProvider.notifier).clearSessionEnded();
@@ -423,9 +417,7 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
           if (isNotFound) {
             _showNotFoundSheet();
           } else {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(next.error!)));
+            showAppMessage(context, next.error!, error: true);
           }
           ref.read(roomProvider.notifier).clearError();
         });
@@ -439,7 +431,9 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           final creatorName = next.lastAddedTaskCreatorName;
-          final titlePrefix = creatorName != null ? '$creatorName agregó una tarea:' : 'Nueva tarea:';
+          final titlePrefix = creatorName != null
+              ? '$creatorName agregó una tarea:'
+              : 'Nueva tarea:';
           showCustomNotification(
             context,
             title: '$titlePrefix ${next.lastAddedTaskTitle ?? 'Agregada'}',
@@ -482,30 +476,30 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
         appBar: inRoom || showLanding
             ? null
             : AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          iconTheme: IconThemeData(color: c.ink),
-          title: const Text(''),
-          actions: [
-            const AccountButton(showLabel: false),
-            const SizedBox(width: 8),
-            TextButton.icon(
-              onPressed: () => showOnboardingTour(
-                context,
-                ref.read(onboardingProvider.notifier),
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                iconTheme: IconThemeData(color: c.ink),
+                title: const Text(''),
+                actions: [
+                  const AccountButton(showLabel: false),
+                  const SizedBox(width: 8),
+                  TextButton.icon(
+                    onPressed: () => showOnboardingTour(
+                      context,
+                      ref.read(onboardingProvider.notifier),
+                    ),
+                    icon: const Icon(AppIcons.circleHelp, size: 20),
+                    label: const Text('¿Cómo funciona?'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: c.helpFg,
+                      backgroundColor: c.helpSoft,
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                ],
               ),
-              icon: const Icon(AppIcons.circleHelp, size: 20),
-              label: const Text('¿Cómo funciona?'),
-              style: TextButton.styleFrom(
-                foregroundColor: c.helpFg,
-                backgroundColor: c.helpSoft,
-                shape: const StadiumBorder(),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-              ),
-            ),
-            const SizedBox(width: 16),
-          ],
-        ),
         body: SafeArea(
           top: inRoom || showLanding,
           bottom: false,
@@ -571,9 +565,7 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                         ),
                         icon: const Icon(AppIcons.circleHelp, size: 20),
                         label: const Text('¿Cómo funciona?'),
-                        style: TextButton.styleFrom(
-                          foregroundColor: c.muted,
-                        ),
+                        style: TextButton.styleFrom(foregroundColor: c.muted),
                       ),
                     ],
                   ),
@@ -692,13 +684,12 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                                 context,
                               );
                               if (scannedCode != null && mounted) {
-                                _fillCode(codeFromScan(scannedCode) ?? scannedCode);
+                                _fillCode(
+                                  codeFromScan(scannedCode) ?? scannedCode,
+                                );
                               }
                             },
-                            icon: const Icon(
-                              AppIcons.scanQrCode,
-                              size: 22,
-                            ),
+                            icon: const Icon(AppIcons.scanQrCode, size: 22),
                             label: const Text(
                               'Escanear QR para unirse',
                               style: TextStyle(
@@ -836,10 +827,7 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide(
-                                color: c.study,
-                                width: 2,
-                              ),
+                              borderSide: BorderSide(color: c.study, width: 2),
                             ),
                           ),
                           onChanged: (value) => _onCodeChanged(index, value),
@@ -879,9 +867,7 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(
-          isCreate
-              ? AppIcons.info
-              : AppIcons.lightbulb,
+          isCreate ? AppIcons.info : AppIcons.lightbulb,
           size: 16,
           color: c.muted,
         ),
@@ -891,7 +877,8 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
             isCreate
                 ? 'Genera un código único que podrás compartir para invitar a tu equipo.'
                 : 'Ingresa el código que te compartió tu compañero para entrar a su sala.',
-            style: AppType.secondaryItalic(context: context,
+            style: AppType.secondaryItalic(
+              context: context,
               size: AppType.sizeCaption,
               color: c.muted,
             ),
@@ -943,23 +930,23 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
           onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: selected ? c.study : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: selected ? c.bg : c.muted,
-              fontWeight: AppType.weightSemiBold,
-              fontSize: AppType.sizeBody,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: selected ? c.study : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: selected ? c.bg : c.muted,
+                fontWeight: AppType.weightSemiBold,
+                fontSize: AppType.sizeBody,
+              ),
             ),
           ),
-        ),
         ),
       ),
     );
@@ -1055,10 +1042,7 @@ class _RestoringView extends StatelessWidget {
           SizedBox(
             width: 28,
             height: 28,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.5,
-              color: c.study,
-            ),
+            child: CircularProgressIndicator(strokeWidth: 2.5, color: c.study),
           ),
           SizedBox(height: 16),
           Text(

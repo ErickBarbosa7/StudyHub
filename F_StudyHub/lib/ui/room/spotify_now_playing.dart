@@ -353,3 +353,152 @@ class _ControlButton extends StatelessWidget {
     );
   }
 }
+
+/// Mini reproductor móvil (spec 005): barra fija sobre la navegación inferior,
+/// como en las apps de música. Solo aparece si Spotify está conectado y suena
+/// algo; no ocupa el encabezado. Tocarla abre la canción en Spotify.
+class SpotifyMiniPlayer extends ConsumerWidget {
+  const SpotifyMiniPlayer({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final playing = ref.watch(spotifyProvider.select((s) => s.nowPlaying));
+    if (playing == null) return const SizedBox.shrink();
+    final c = context.colors;
+    final notifier = ref.read(spotifyProvider.notifier);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Material(
+        color: c.surface,
+        elevation: 2,
+        shadowColor: Colors.black26,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: c.line),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => openInSpotify(appUri: playing.appUri, webUrl: playing.webUrl),
+          child: SizedBox(
+            height: 56,
+            child: Row(
+              children: [
+                const SizedBox(width: 8),
+                _Cover(url: playing.imageUrl, size: 40),
+                const SizedBox(width: 10),
+                Expanded(child: _TrackText(playing: playing)),
+                IconButton(
+                  tooltip: playing.isPlaying ? 'Pausar' : 'Reproducir',
+                  onPressed: notifier.togglePlay,
+                  icon: Icon(
+                    playing.isPlaying ? AppIcons.pause : AppIcons.play,
+                    color: c.ink,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Siguiente',
+                  onPressed: notifier.next,
+                  icon: Icon(AppIcons.skipForward, color: c.ink),
+                ),
+                const SizedBox(width: 4),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tarjeta grande de lo que suena, para Configuración → Spotify.
+class SpotifyNowPlayingCard extends ConsumerWidget {
+  const SpotifyNowPlayingCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final playing = ref.watch(spotifyProvider.select((s) => s.nowPlaying));
+    final c = context.colors;
+    final notifier = ref.read(spotifyProvider.notifier);
+    if (playing == null) {
+      return Row(
+        children: [
+          const _SpotifyMark(),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Nada sonando. Pon música en Spotify y aparecerá aquí.',
+              style: TextStyle(color: c.muted, fontSize: AppType.sizeLabel),
+            ),
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => openInSpotify(appUri: playing.appUri, webUrl: playing.webUrl),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: _Cover(url: playing.imageUrl, size: 88),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    playing.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: c.ink, fontSize: 16, fontWeight: AppType.weightBold),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    playing.artist,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: c.muted, fontSize: AppType.sizeLabel),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconButton(
+              tooltip: 'Anterior',
+              onPressed: notifier.previous,
+              icon: Icon(AppIcons.skipBack, color: c.ink),
+            ),
+            const SizedBox(width: 12),
+            IconButton.filled(
+              tooltip: playing.isPlaying ? 'Pausar' : 'Reproducir',
+              onPressed: notifier.togglePlay,
+              style: IconButton.styleFrom(
+                backgroundColor: _kSpotifyGreen,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(52, 52),
+              ),
+              icon: Icon(playing.isPlaying ? AppIcons.pause : AppIcons.play),
+            ),
+            const SizedBox(width: 12),
+            IconButton(
+              tooltip: 'Siguiente',
+              onPressed: notifier.next,
+              icon: Icon(AppIcons.skipForward, color: c.ink),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

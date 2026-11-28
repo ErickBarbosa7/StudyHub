@@ -10,6 +10,7 @@ import {
 import { UserModel } from '../models/User.js';
 import { deleteRoomData } from '../services/roomLifecycle.js';
 import { closeRoom } from '../sockets/roomHandler.js';
+import { setRoomBreaks } from '../sockets/pomodoroHandler.js';
 
 const MAX_CODE_ATTEMPTS = 5;
 const MAX_ROOM_NAME_LENGTH = 20;
@@ -95,6 +96,8 @@ function toRoomJson(room: Room) {
     name: room.name,
     hostId: room.hostId,
     persistent: room.persistent,
+    shortBreakMinutes: room.shortBreakMinutes ?? 5,
+    longBreakMinutes: room.longBreakMinutes ?? 15,
     ...(room.expireAt ? { expireAt: room.expireAt.toISOString() } : {}),
   };
 }
@@ -105,15 +108,24 @@ function toRoomJson(room: Room) {
  */
 export async function updateRoom(req: Request, res: Response): Promise<void> {
   const { roomId } = req.params;
-  const { name } = (req.body ?? {}) as { name?: unknown };
+  const { name, shortBreakMinutes, longBreakMinutes } = (req.body ?? {}) as {
+    name?: unknown;
+    shortBreakMinutes?: unknown;
+    longBreakMinutes?: unknown;
+  };
   if (
-    typeof name !== 'string' ||
-    name.trim() === '' ||
-    name.trim().length > MAX_ROOM_NAME_LENGTH
+    name !== undefined &&
+    (typeof name !== 'string' || name.trim() === '' || name.trim().length > MAX_ROOM_NAME_LENGTH)
   ) {
     res.status(400).json({
       error: `El nombre de la sala debe tener entre 1 y ${MAX_ROOM_NAME_LENGTH} caracteres`,
     });
+    return;
+  }
+  const validMinutes = (v: unknown, max: number) =>
+    v === undefined || (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= max);
+  if (!validMinutes(shortBreakMinutes, 60) || !validMinutes(longBreakMinutes, 90)) {
+    res.status(400).json({ error: 'Descanso corto: 1–60 min. Descanso largo: 1–90 min.' });
     return;
   }
   const room = typeof roomId === 'string' ? await RoomModel.findOne({ roomId }) : null;
@@ -126,13 +138,16 @@ export async function updateRoom(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  room.name = name.trim();
+  if (typeof name === 'string') room.name = name.trim();
+  if (typeof shortBreakMinutes === 'number') room.shortBreakMinutes = shortBreakMinutes;
+  if (typeof longBreakMinutes === 'number') room.longBreakMinutes = longBreakMinutes;
   await room.save();
-  (req.app.get('io') as Server).to(room.roomId).emit('room_updated', {
-    roomId: room.roomId,
-    name: room.name,
-  });
-  res.json(toRoomJson(room));
+
+  const io = req.app.get('io') as Server;
+  setRoomBreaks(io, room.roomId, room.shortBreakMinutes ?? 5, room.longBreakMinutes ?? 15);
+  const json = toRoomJson(room);
+  io.to(room.roomId).emit('room_updated', json);
+  res.json(json);
 }
 
 /** DELETE /api/rooms/:roomId — solo el dueño. Saca a quien esté dentro. */

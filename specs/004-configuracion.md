@@ -126,11 +126,11 @@ Fase A — Sonidos (solo frontend)
 Fase B — Perfil
 - [x] Cambiar nombre dentro de la sala (`set_name`).
 - [x] Agrupar avatar y tema en Configuración (ver spec 005, Fase B).
-- [ ] Notificaciones del navegador al terminar fase.
+- [x] Notificaciones del navegador al terminar fase.
 
 Fase C — Sala y sincronización
-- [ ] `Room.settings`, `PATCH /api/rooms/:roomId`, `room_updated`, duraciones en `pomodoroHandler`.
-- [ ] Sección "Sala" para el dueño.
+- [x] `Room.shortBreakMinutes/longBreakMinutes`, `PATCH /api/rooms/:roomId`, `room_updated`, duraciones en `pomodoroHandler` (estudio sigue eligiéndose en el reloj).
+- [x] Sección "Sala" para el dueño.
 - [ ] `User.settings` + `GET/PUT /api/me/settings` y sincronización con cuenta.
 
 ## 9. Preguntas abiertas

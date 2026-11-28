@@ -63,12 +63,24 @@ class ApiService {
   }
 
   /// Renombra una sala propia (solo dueño).
-  Future<Room> renameRoom(String roomId, String name) async {
+  Future<Room> renameRoom(String roomId, String name) => updateRoom(roomId, name: name);
+
+  /// Cambia nombre y/o descansos de una sala propia (solo dueño).
+  Future<Room> updateRoom(
+    String roomId, {
+    String? name,
+    int? shortBreakMinutes,
+    int? longBreakMinutes,
+  }) async {
     final response = await http
         .patch(
           Uri.parse('$kApiBaseUrl/api/rooms/${Uri.encodeComponent(roomId)}'),
           headers: await _authHeaders(),
-          body: jsonEncode({'name': name}),
+          body: jsonEncode({
+            'name': ?name,
+            'shortBreakMinutes': ?shortBreakMinutes,
+            'longBreakMinutes': ?longBreakMinutes,
+          }),
         )
         .timeout(_requestTimeout);
     if (response.statusCode != 200) {
