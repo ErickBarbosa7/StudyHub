@@ -1,3 +1,4 @@
+import 'confirm_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -45,30 +46,14 @@ class _MyRoomsSectionState extends ConsumerState<MyRoomsSection> {
   }
 
   Future<void> _delete(MyRoom item) async {
-    final c = context.colors;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: c.surface,
-        title: Text('¿Borrar "${item.room.name}"?', style: TextStyle(color: c.ink)),
-        content: Text(
-          'Se borran la sala, sus tareas y su chat para todos. No se puede deshacer.',
-          style: TextStyle(color: c.muted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: c.error, foregroundColor: c.onAccent),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Borrar'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: '¿Borrar "${item.room.name}"?',
+      message: 'Se borran la sala, sus tareas y su chat para todos. No se puede deshacer.',
+      confirmLabel: 'Borrar',
+      destructive: true,
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     try {
       await ref.read(apiServiceProvider).deleteRoom(item.room.roomId);
       if (!mounted) return;

@@ -1,3 +1,4 @@
+import 'confirm_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -275,34 +276,16 @@ Future<void> _askMerge(
   int rooms,
   String mergeToken,
 ) async {
-  final c = context.colors;
-  final accept = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      backgroundColor: c.surface,
-      title: Text(
-        '¿Pasar tus salas a tu cuenta?',
-        style: TextStyle(color: c.ink),
-      ),
-      content: Text(
-        rooms == 1
-            ? 'Creaste 1 sala como invitado. Si la pasas a tu cuenta, no se borrará y podrás verla desde cualquier dispositivo.'
-            : 'Creaste $rooms salas como invitado. Si las pasas a tu cuenta, no se borrarán y podrás verlas desde cualquier dispositivo.',
-        style: TextStyle(color: c.muted),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('No, dejarlas'),
-        ),
-        ElevatedButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('Sí, pasarlas'),
-        ),
-      ],
-    ),
+  final accept = await showConfirmDialog(
+    context,
+    title: '¿Pasar tus salas a tu cuenta?',
+    message: rooms == 1
+        ? 'Creaste 1 sala como invitado. Si la pasas a tu cuenta, no se borrará y podrás verla desde cualquier dispositivo.'
+        : 'Creaste $rooms salas como invitado. Si las pasas a tu cuenta, no se borrarán y podrás verlas desde cualquier dispositivo.',
+    confirmLabel: 'Sí, pasarlas',
+    cancelLabel: 'No, dejarlas',
   );
-  if (accept != true) return;
+  if (!accept) return;
   try {
     final merged = await ref.read(authProvider.notifier).mergeGuest(mergeToken);
     if (context.mounted) {

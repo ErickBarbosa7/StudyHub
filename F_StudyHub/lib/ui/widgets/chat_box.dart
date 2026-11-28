@@ -1,3 +1,4 @@
+import 'confirm_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -83,30 +84,14 @@ class _ChatBoxState extends ConsumerState<ChatBox> {
   }
 
   Future<void> _confirmClear() async {
-    final c = context.colors;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: c.surface,
-        title: Text('¿Vaciar el chat?', style: TextStyle(color: c.ink)),
-        content: Text(
-          'Se borran todos los mensajes para todos en la sala. No se puede deshacer.',
-          style: TextStyle(color: c.muted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: c.error, foregroundColor: c.onAccent),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Vaciar'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: '¿Vaciar el chat?',
+      message: 'Se borran todos los mensajes para todos en la sala. No se puede deshacer.',
+      confirmLabel: 'Vaciar',
+      destructive: true,
     );
-    if (ok == true) ref.read(chatProvider.notifier).clearChat();
+    if (ok) ref.read(chatProvider.notifier).clearChat();
   }
 
   void _startReply(Message message) {

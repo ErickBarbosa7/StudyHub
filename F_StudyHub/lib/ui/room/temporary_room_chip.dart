@@ -1,3 +1,4 @@
+import '../widgets/confirm_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -59,32 +60,27 @@ class TemporaryRoomChip extends ConsumerWidget {
   }
 
   static Future<void> _explain(BuildContext context, WidgetRef ref, bool canSave) async {
-    final c = context.colors;
-    final register = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: c.surface,
-        title: Text('Sala temporal', style: TextStyle(color: c.ink)),
-        content: Text(
-          canSave
-              ? 'Esta sala se borra si nadie la usa durante 7 días. Crea una cuenta gratis para guardarla y volver a ella desde cualquier dispositivo.'
-              : 'Esta sala se borra si nadie la usa durante 7 días. Solo su dueño puede guardarla.',
-          style: TextStyle(color: c.muted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(canSave ? 'Ahora no' : 'Entendido'),
-          ),
-          if (canSave)
-            ElevatedButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Crear cuenta'),
-            ),
-        ],
-      ),
+    final message = canSave
+        ? 'Esta sala se borra si nadie la usa durante 7 días. Crea una cuenta gratis para guardarla y volver a ella desde cualquier dispositivo.'
+        : 'Esta sala se borra si nadie la usa durante 7 días. Solo su dueño puede guardarla.';
+    if (!canSave) {
+      await showConfirmDialog(
+        context,
+        title: 'Sala temporal',
+        message: message,
+        confirmLabel: 'Entendido',
+        cancelLabel: 'Cerrar',
+      );
+      return;
+    }
+    final register = await showConfirmDialog(
+      context,
+      title: 'Sala temporal',
+      message: message,
+      confirmLabel: 'Crear cuenta',
+      cancelLabel: 'Ahora no',
     );
-    if (register != true || !context.mounted) return;
+    if (!register || !context.mounted) return;
     await showAccountDialog(context, startWithRegister: true, allowLogin: false);
     // Al registrarse, el servidor guardó la sala: refrescar su estado.
     await ref.read(roomProvider.notifier).refreshRoom();

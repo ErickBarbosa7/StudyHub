@@ -1,4 +1,3 @@
-import '../settings/settings_sheet.dart';
 import '../widgets/account_button.dart';
 import '../../core/join_link.dart';
 import 'dart:math' as math;
@@ -99,8 +98,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 children: [
                                   // Cuenta opcional (spec 001): no estorba al invitado.
                                   AccountButton(showLabel: width >= 380),
-                                  const SizedBox(width: 8),
-                                  const SettingsButton(),
                                   const SizedBox(width: 8),
                                   const ThemeTogglePillButton(),
                                   const SizedBox(width: 4),

@@ -1,4 +1,3 @@
-import '../settings/settings_sheet.dart';
 import '../../data/services/auth_service.dart';
 import '../widgets/my_rooms_section.dart';
 import '../widgets/account_button.dart';
@@ -362,7 +361,7 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
           ),
         ),
         content: Text(
-          'Puedes volver a entrar con el código. Pero ojo: si eres el último en irte, la sala desaparecerá.',
+          'Puedes volver a entrar con el código. Las salas de invitado se borran tras 7 días sin uso; las de cuenta se guardan.',
           style: AppType.secondaryItalic(context: context, color: c.ink),
         ),
         actions: [
@@ -491,8 +490,6 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
           actions: [
             const AccountButton(showLabel: false),
             const SizedBox(width: 8),
-            const SettingsButton(),
-            const SizedBox(width: 8),
             TextButton.icon(
               onPressed: () => showOnboardingTour(
                 context,
@@ -568,8 +565,6 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const AccountButton(),
-                      const SizedBox(width: 8),
-                      const SettingsButton(),
                       const SizedBox(width: 8),
                       TextButton.icon(
                         onPressed: () => showOnboardingTour(

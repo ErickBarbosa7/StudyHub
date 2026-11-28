@@ -23,6 +23,9 @@ void _copyCode(BuildContext context, String roomId) {
 }
 
 /// Barra superior de la sala: nombre, código, personas, chat y ayuda.
+/// Ancho desde el que Spotify va en el centro exacto del encabezado.
+const double _kCenteredHeaderMinWidth = 1150;
+
 class RoomHeader extends ConsumerWidget {
   const RoomHeader({
     super.key,
@@ -152,97 +155,139 @@ class RoomHeader extends ConsumerWidget {
     }
 
     final bool wide = layout == RoomLayout.wide;
+    // Tres zonas (spec 005): sala a la izquierda, Spotify en el centro real del
+    // encabezado y ayuda + perfil + configuración a la derecha. Izquierda y
+    // derecha tienen el mismo flex, así el centro queda centrado aunque los
+    // lados tengan contenido distinto.
+    List<Widget> left({required bool codeLabel, required bool chipCompact}) => [
+        RoomIconButton(
+          icon: AppIcons.logOut,
+          tooltip: 'Salir de la sala',
+          foreground: c.error,
+          background: c.errorSoft,
+          borderColor: c.errorLine,
+          onPressed: onLeave,
+        ),
+        const SizedBox(width: 16),
+        Flexible(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                room?.name ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: c.ink,
+                  fontSize: wide ? 22 : 20,
+                  fontWeight: AppType.weightBold,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              if (wide)
+                Text(
+                  'Sala de estudio',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: c.muted,
+                    fontSize: AppType.sizeLabel,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 16),
+        if (room != null) ...[
+          _CodeChip(roomId: room.roomId, showLabel: codeLabel),
+          const SizedBox(width: 10),
+          RoomIconButton(
+            icon: AppIcons.qrCode,
+            tooltip: 'Mostrar código QR',
+            onPressed: () => QrDisplaySheet.show(context, room.roomId),
+          ),
+          const SizedBox(width: 10),
+          TemporaryRoomChip(compact: chipCompact),
+        ],
+      ];
+
+    List<Widget> right({required bool flexibleAvatars}) => [
+        // En laptop el chat se pliega desde su propia tarjeta (y el riel que
+        // queda al plegarlo); el botón del header es para tablet.
+        if (!wide) ...[chatToggle, const SizedBox(width: 10)],
+        RoomIconButton(
+          icon: AppIcons.circleHelp,
+          tooltip: '¿Cómo funciona?',
+          foreground: c.helpFg,
+          background: c.helpSoft,
+          borderColor: c.helpLine,
+          onPressed: onHelp,
+        ),
+        const SizedBox(width: 12),
+        if (flexibleAvatars)
+          Flexible(
+            child: _AvatarStack(users: users, showLabel: wide, onPressed: openMembers),
+          )
+        else
+          _AvatarStack(users: users, showLabel: wide, onPressed: openMembers),
+        const SizedBox(width: 10),
+        // Configuración al extremo derecho, junto al perfil. El tema vive
+        // dentro de Configuración.
+        const SettingsButton(),
+      ];
+
     return SizedBox(
       height: wide ? 80 : 76,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 20),
-        child: Row(
-          children: [
-            RoomIconButton(
-              icon: AppIcons.logOut,
-              tooltip: 'Salir de la sala',
-              foreground: c.error,
-              background: c.errorSoft,
-              borderColor: c.errorLine,
-              onPressed: onLeave,
-            ),
-            const SizedBox(width: 16),
-            Flexible(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final double width = constraints.maxWidth;
+            // Con poco ancho no caben tres zonas iguales: Spotify ocupa el
+            // hueco libre entre la sala y los botones.
+            if (!wide || width < _kCenteredHeaderMinWidth) {
+              return Row(
                 children: [
-                  Text(
-                    room?.name ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: c.ink,
-                      fontSize: wide ? 22 : 20,
-                      fontWeight: AppType.weightBold,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                  if (wide)
-                    Text(
-                      'Sala de estudio',
-                      style: TextStyle(
-                        color: c.muted,
-                        fontSize: AppType.sizeLabel,
+                  ...left(codeLabel: wide, chipCompact: true),
+                  Expanded(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: LayoutBuilder(
+                          builder: (context, box) => box.maxWidth < 44
+                              ? const SizedBox.shrink()
+                              : SpotifyNowPlaying(maxWidth: box.maxWidth),
+                        ),
                       ),
                     ),
+                  ),
+                  ...right(flexibleAvatars: false),
                 ],
-              ),
-            ),
-            const SizedBox(width: 16),
-            if (room != null) ...[
-              _CodeChip(roomId: room.roomId, showLabel: wide),
-              const SizedBox(width: 10),
-              RoomIconButton(
-                icon: AppIcons.qrCode,
-                tooltip: 'Mostrar código QR',
-                onPressed: () => QrDisplaySheet.show(context, room.roomId),
-              ),
-              const SizedBox(width: 10),
-              TemporaryRoomChip(
-                compact: !wide || MediaQuery.sizeOf(context).width < 1280,
-              ),
-            ],
-            // Spotify centrado en el espacio libre del encabezado (spec 002 v2).
-            Expanded(
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  // Versión completa solo si cabe con controles; si no, carátula.
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      if (constraints.maxWidth < 44) return const SizedBox.shrink();
-                      return SpotifyNowPlaying(maxWidth: constraints.maxWidth);
-                    },
+              );
+            }
+            final double center = (width * 0.28).clamp(44.0, 360.0);
+            final double side = (width - center) / 2;
+            return Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: left(codeLabel: side >= 560, chipCompact: side < 640),
                   ),
                 ),
-              ),
-            ),
-            _AvatarStack(users: users, showLabel: wide, onPressed: openMembers),
-            const SizedBox(width: 12),
-            // En laptop el chat se pliega desde su propia tarjeta (y el riel que
-            // queda al plegarlo); el botón del header es para tablet.
-            if (!wide) ...[chatToggle, const SizedBox(width: 10)],
-            // Esta rama solo se alcanza en tablet y laptop; en celular la fila
-            // está llena y el toggle vive en la hoja de miembros.
-            const SettingsButton(),
-            const SizedBox(width: 10),
-            const ThemeToggleIconButton(),
-            const SizedBox(width: 10),
-            RoomIconButton(
-              icon: AppIcons.circleHelp,
-              tooltip: '¿Cómo funciona?',
-              foreground: c.helpFg,
-              background: c.helpSoft,
-              borderColor: c.helpLine,
-              onPressed: onHelp,
-            ),
-          ],
+                SizedBox(
+                  width: center,
+                  child: Center(child: SpotifyNowPlaying(maxWidth: center - 16)),
+                ),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: right(flexibleAvatars: true),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
