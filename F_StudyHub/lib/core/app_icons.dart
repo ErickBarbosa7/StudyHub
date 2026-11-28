@@ -49,6 +49,8 @@ abstract final class AppIcons {
   static const IconData messageSquareOff = IconData(58737, fontFamily: _family);
   /// moon
   static const IconData moon = IconData(57630, fontFamily: _family);
+  /// music
+  static const IconData music = IconData(57634, fontFamily: _family);
   /// panel-right-close
   static const IconData panelRightClose = IconData(58418, fontFamily: _family);
   /// panel-right-open
@@ -71,6 +73,8 @@ abstract final class AppIcons {
   static const IconData scanQrCode = IconData(58870, fontFamily: _family);
   /// send
   static const IconData send = IconData(57682, fontFamily: _family);
+  /// skip-back
+  static const IconData skipBack = IconData(57695, fontFamily: _family);
   /// skip-forward
   static const IconData skipForward = IconData(57696, fontFamily: _family);
   /// sun

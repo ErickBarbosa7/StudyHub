@@ -3,8 +3,11 @@ import { registerRoomHandler } from './roomHandler.js';
 import { registerTaskHandler } from './taskHandler.js';
 import { registerChatHandler } from './chatHandler.js';
 import { registerPomodoroHandler } from './pomodoroHandler.js';
+import { registerSocketAuth } from './auth.js';
 
 export function registerSocketHandlers(io: Server): void {
+  registerSocketAuth(io);
+
   io.on('connection', (socket: Socket) => {
     console.log('Nuevo cliente conectado:', socket.id);
 

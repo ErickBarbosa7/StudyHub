@@ -11,6 +11,7 @@ import '../widgets/avatar_picker.dart';
 import '../widgets/qr_display.dart';
 import '../widgets/theme_toggle.dart';
 import 'room_widgets.dart';
+import 'spotify_now_playing.dart';
 
 void _copyCode(BuildContext context, String roomId) {
   Clipboard.setData(ClipboardData(text: roomId));
@@ -133,6 +134,12 @@ class RoomHeader extends ConsumerWidget {
                   ),
                 ),
               ),
+              // Solo si sobra ancho; en celulares muy angostos vive en la hoja
+              // de miembros para no dejar ilegible el nombre de la sala.
+              if (MediaQuery.sizeOf(context).width >= 360) ...[
+                const SpotifyNowPlaying(compact: true),
+                const SizedBox(width: 8),
+              ],
               chatToggle,
               const SizedBox(width: 8),
               _PeopleButton(count: users.length, onPressed: openMembers),
@@ -195,7 +202,21 @@ class RoomHeader extends ConsumerWidget {
                 onPressed: () => QrDisplaySheet.show(context, room.roomId),
               ),
             ],
-            const Spacer(),
+            // Spotify centrado en el espacio libre del encabezado (spec 002 v2).
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  // Versión completa solo si cabe con controles; si no, carátula.
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth < 44) return const SizedBox.shrink();
+                      return SpotifyNowPlaying(maxWidth: constraints.maxWidth);
+                    },
+                  ),
+                ),
+              ),
+            ),
             _AvatarStack(users: users, showLabel: wide, onPressed: openMembers),
             const SizedBox(width: 12),
             // En laptop el chat se pliega desde su propia tarjeta (y el riel que
@@ -524,6 +545,11 @@ class _MembersSheet extends ConsumerWidget {
               // nombre de la sala ilegible, así que el cambio de tema vive aquí.
               if (layout == RoomLayout.phone) ...[
                 const SizedBox(height: 18),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: SpotifyNowPlaying(),
+                ),
+                const SizedBox(height: 12),
                 const ThemeToggleRow(),
               ],
             ],

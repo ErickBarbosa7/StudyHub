@@ -4,20 +4,31 @@ import 'package:http/http.dart' as http;
 
 import '../../core/constants.dart';
 import '../models/room_model.dart';
+import 'auth_service.dart';
 
 const Duration _requestTimeout = Duration(seconds: 8);
 
 class ApiService {
   const ApiService();
 
-  Future<Room> createRoom({required String name, required String hostId}) async {
-    final response = await http
+  /// Crea una sala cuyo dueño es la identidad del token (spec 001).
+  Future<Room> createRoom({required String name}) async {
+    Future<http.Response> send(String token) => http
         .post(
           Uri.parse('$kApiBaseUrl/api/rooms'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'name': name, 'hostId': hostId}),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode({'name': name}),
         )
         .timeout(_requestTimeout);
+
+    final auth = AuthService.instance;
+    var response = await send(await auth.getValidAccessToken());
+    if (response.statusCode == 401) {
+      response = await send(await auth.forceRefresh());
+    }
 
     if (response.statusCode != 201) {
       String errMsg = 'Error al crear la sala';

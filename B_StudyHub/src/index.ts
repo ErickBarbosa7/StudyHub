@@ -6,6 +6,8 @@ import { Server } from 'socket.io';
 import { connectDB } from './config/database.js';
 import { registerSocketHandlers } from './sockets/index.js';
 import { roomRoutes } from './routes/roomRoutes.js';
+import { authRoutes } from './routes/authRoutes.js';
+import { assertAuthConfig } from './auth/tokens.js';
 import { seedCatalogTaskStates } from './models/CatalogTaskState.js';
 
 loadEnv();
@@ -22,6 +24,7 @@ const io = new Server(httpServer, {
 app.use(cors());
 app.use(express.json({ limit: '10kb' }));
 
+app.use('/api/auth', authRoutes);
 app.use('/api/rooms', roomRoutes);
 
 app.get('/health', (_req, res) => {
@@ -30,6 +33,7 @@ app.get('/health', (_req, res) => {
 
 async function start(): Promise<void> {
   try {
+    assertAuthConfig();
     await connectDB();
     await seedCatalogTaskStates();
     registerSocketHandlers(io);

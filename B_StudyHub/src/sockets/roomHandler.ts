@@ -24,18 +24,22 @@ interface JoinRoomPayload {
 
 interface SetAvatarPayload {
   roomId: string;
-  userId: string;
+  /** Ignorado: se usa la identidad del token. */
+  userId?: string;
   avatarSeed: string;
 }
 
 interface LeaveRoomPayload {
   roomId: string;
-  userId: string;
+  /** Ignorado: se usa la identidad del token. */
+  userId?: string;
 }
 
 interface KickUserPayload {
   roomId: string;
-  hostId: string;
+  /** Ignorado: el host es quien presenta el token. */
+  hostId?: string;
+  /** Usuario a expulsar. */
   userId: string;
 }
 
@@ -164,7 +168,11 @@ async function handleRoomAfterLeave(io: Server, roomId: string): Promise<void> {
 
 export function registerRoomHandler(io: Server, socket: Socket): void {
   socket.on('join_room', async (payload: JoinRoomPayload) => {
-    const { roomId, user } = payload;
+    const { roomId } = payload ?? {};
+    // El id siempre sale del token verificado, nunca del payload (spec 001).
+    const user = payload?.user
+      ? { ...payload.user, id: socket.data.userId as string }
+      : undefined;
 
     if (!roomId || !user?.id || !user?.name) {
       return;
@@ -218,9 +226,10 @@ export function registerRoomHandler(io: Server, socket: Socket): void {
   });
 
   socket.on('set_avatar', (payload: SetAvatarPayload) => {
-    const { roomId, userId, avatarSeed } = payload ?? {};
+    const { roomId, avatarSeed } = payload ?? {};
+    const userId = socket.data.userId as string;
 
-    if (!roomId || !userId || !isValidAvatarSeed(avatarSeed)) {
+    if (!roomId || !isValidAvatarSeed(avatarSeed)) {
       return;
     }
 
@@ -243,9 +252,10 @@ export function registerRoomHandler(io: Server, socket: Socket): void {
   });
 
   socket.on('leave_room', (payload: LeaveRoomPayload) => {
-    const { roomId, userId } = payload;
+    const { roomId } = payload ?? {};
+    const userId = socket.data.userId as string;
 
-    if (!roomId || !userId) {
+    if (!roomId) {
       return;
     }
 
@@ -264,9 +274,10 @@ export function registerRoomHandler(io: Server, socket: Socket): void {
   });
 
   socket.on('kick_user', async (payload: KickUserPayload) => {
-    const { roomId, hostId, userId } = payload;
+    const { roomId, userId } = payload ?? {};
+    const hostId = socket.data.userId as string;
 
-    if (!roomId || !hostId || !userId || hostId === userId) {
+    if (!roomId || !userId || hostId === userId) {
       return;
     }
 

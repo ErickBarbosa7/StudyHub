@@ -19,7 +19,9 @@ export async function createRoom(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const { name, hostId } = req.body as { name?: unknown; hostId?: unknown };
+  const { name } = (req.body ?? {}) as { name?: unknown };
+  // El dueño es quien presenta el token (requireAuth), no un id del body.
+  const hostId = req.auth!.userId;
 
   if (
     typeof name !== 'string' ||
@@ -31,15 +33,11 @@ export async function createRoom(
     });
     return;
   }
-  if (typeof hostId !== 'string' || hostId.trim() === '') {
-    res.status(400).json({ error: 'El hostId es obligatorio' });
-    return;
-  }
 
   const room: Room = await RoomModel.create({
     roomId: await findUniqueRoomCode(),
     name: name.trim(),
-    hostId: hostId.trim(),
+    hostId,
   });
 
   res.status(201).json({

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'data/services/spotify_service.dart';
 import 'package:flutter/services.dart';
 import 'core/app_icons.dart';
 import 'ui/widgets/inactivity_detector.dart';
@@ -83,6 +84,12 @@ void main() {
     () async {
       WidgetsFlutterBinding.ensureInitialized();
       final initialThemeMode = await loadSavedThemeMode();
+      // Vuelta del permiso de Spotify (?code=...): canjear antes de dibujar.
+      try {
+        await SpotifyService.instance.handleRedirectIfAny();
+      } catch (e) {
+        debugPrint('[spotify] No se pudo completar la conexión: $e');
+      }
       FlutterError.onError = (details) {
         debugPrint('[FlutterError] ${details.exceptionAsString()}');
         debugPrint('${details.stack}');
@@ -131,7 +138,7 @@ class StudyHubApp extends ConsumerWidget {
             child: child!,
           );
         },
-        home: const HomeScreen(),
+        // No se usa `home`: es incompatible con onGenerateInitialRoutes.
         // El enlace de invitación es `/?sala=CODIGO`: Flutter lo leería como una
         // ruta desconocida. Siempre se arranca en el inicio y la pantalla lee el código.
         onGenerateInitialRoutes: (_) => [

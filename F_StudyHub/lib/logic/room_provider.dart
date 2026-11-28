@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models/room_model.dart';
 import '../data/models/user_model.dart';
 import '../data/services/api_service.dart';
+import '../data/services/auth_service.dart';
 import '../data/services/websocket_service.dart';
 import 'chat_provider.dart';
 import 'socket_provider.dart';
@@ -259,8 +260,10 @@ class RoomNotifier extends StateNotifier<RoomState> {
     state = state.copyWith(isRestoring: true, clearError: true);
     try {
       final room = await _apiService.getRoom(roomId);
+      // El servidor identifica por token: el id local debe coincidir con él
+      // (sesiones guardadas antes de la Fase A tenían un id aleatorio).
       final user = User(
-        id: userId,
+        id: await AuthService.instance.ensureUserId(),
         name: userName,
         avatarSeed: prefs.getString(_kAvatarSeedPref),
       );
@@ -291,14 +294,15 @@ class RoomNotifier extends StateNotifier<RoomState> {
     required String roomName,
     required String userName,
   }) async {
-    final user = User.generateLocal(userName);
-    state = state.copyWith(localUser: user, isCreating: true, clearError: true);
+    state = state.copyWith(isCreating: true, clearError: true);
 
     try {
-      final room = await _apiService.createRoom(
-        name: roomName,
-        hostId: user.id,
+      final user = User(
+        id: await AuthService.instance.ensureUserId(),
+        name: userName,
       );
+      state = state.copyWith(localUser: user);
+      final room = await _apiService.createRoom(name: roomName);
       await _resetRoomUiState();
       state = state.copyWith(room: room);
       await _saveSession(room, user);
@@ -327,10 +331,14 @@ class RoomNotifier extends StateNotifier<RoomState> {
     required String roomCode,
     required String userName,
   }) async {
-    final user = User.generateLocal(userName);
-    state = state.copyWith(localUser: user, isCreating: true, clearError: true);
+    state = state.copyWith(isCreating: true, clearError: true);
 
     try {
+      final user = User(
+        id: await AuthService.instance.ensureUserId(),
+        name: userName,
+      );
+      state = state.copyWith(localUser: user);
       final room = await _apiService.getRoom(roomCode.trim());
       await _resetRoomUiState();
       state = state.copyWith(room: room);

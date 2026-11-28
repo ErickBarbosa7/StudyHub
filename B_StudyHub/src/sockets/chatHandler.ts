@@ -5,7 +5,8 @@ import { getRoomUserName } from './roomHandler.js';
 
 interface SendMessagePayload {
   roomId: string;
-  senderId: string;
+  /** Ignorado: el servidor usa la identidad del token. */
+  senderId?: string;
   text: string;
 }
 
@@ -16,13 +17,15 @@ interface JoinRoomPayload {
 interface ToggleReactionPayload {
   roomId: string;
   messageId: string;
-  userId: string;
+  /** Ignorado: se usa la identidad del token. */
+  userId?: string;
   emoji: string;
 }
 
 interface TypingPayload {
   roomId: string;
-  userId: string;
+  /** Ignorado: se usa la identidad del token. */
+  userId?: string;
   isTyping: boolean;
 }
 
@@ -159,11 +162,11 @@ async function toggleReaction(
 
 export function registerChatHandler(io: Server, socket: Socket): void {
   socket.on('send_message', async (payload: SendMessagePayload) => {
-    const { roomId, senderId, text } = payload;
+    const { roomId, text } = payload ?? {};
+    const senderId = socket.data.userId as string;
 
     if (
       !roomId ||
-      !senderId ||
       typeof text !== 'string' ||
       text.trim() === '' ||
       text.trim().length > MAX_MESSAGE_LENGTH
@@ -171,7 +174,9 @@ export function registerChatHandler(io: Server, socket: Socket): void {
       return;
     }
 
-    const senderName = getRoomUserName(roomId, senderId) ?? senderId;
+    // Solo quien está en la sala puede escribir en ella.
+    const senderName = getRoomUserName(roomId, senderId);
+    if (senderName === undefined) return;
 
     try {
       const message = await MessageModel.create({
@@ -188,12 +193,12 @@ export function registerChatHandler(io: Server, socket: Socket): void {
   });
 
   socket.on('toggle_reaction', async (payload: ToggleReactionPayload) => {
-    const { roomId, messageId, userId, emoji } = payload ?? {};
+    const { roomId, messageId, emoji } = payload ?? {};
+    const userId = socket.data.userId as string;
 
     if (
       !roomId ||
       !messageId ||
-      !userId ||
       !isValidObjectId(messageId) ||
       !ALLOWED_REACTIONS.includes(emoji) ||
       getRoomUserName(roomId, userId) === undefined
@@ -216,8 +221,9 @@ export function registerChatHandler(io: Server, socket: Socket): void {
 
   // Efímero: no se guarda. Va a todos menos a quien escribe.
   socket.on('typing', (payload: TypingPayload) => {
-    const { roomId, userId, isTyping } = payload ?? {};
-    if (!roomId || !userId || typeof isTyping !== 'boolean') return;
+    const { roomId, isTyping } = payload ?? {};
+    const userId = socket.data.userId as string;
+    if (!roomId || typeof isTyping !== 'boolean') return;
 
     const userName = getRoomUserName(roomId, userId);
     if (userName === undefined) return;
