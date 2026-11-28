@@ -10,12 +10,22 @@ declare global {
   }
 }
 
-/** Exige `Authorization: Bearer <accessToken>` válido y deja la identidad en `req.auth`. */
-export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+function identityFrom(req: Request): AuthIdentity | null {
   const header = req.headers.authorization ?? '';
   const [scheme, token] = header.split(' ');
-  const identity =
-    scheme === 'Bearer' && token ? verifyAccessToken(token) : null;
+  return scheme === 'Bearer' && token ? verifyAccessToken(token) : null;
+}
+
+/** Como [requireAuth] pero sin exigirlo: deja `req.auth` solo si hay token válido. */
+export function optionalAuth(req: Request, _res: Response, next: NextFunction): void {
+  const identity = identityFrom(req);
+  if (identity) req.auth = identity;
+  next();
+}
+
+/** Exige `Authorization: Bearer <accessToken>` válido y deja la identidad en `req.auth`. */
+export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+  const identity = identityFrom(req);
 
   if (!identity) {
     res.status(401).json({ error: 'No autenticado' });

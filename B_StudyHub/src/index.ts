@@ -6,7 +6,7 @@ import { Server } from 'socket.io';
 import { connectDB } from './config/database.js';
 import { registerSocketHandlers } from './sockets/index.js';
 import { roomRoutes } from './routes/roomRoutes.js';
-import { authRoutes } from './routes/authRoutes.js';
+import { authRoutes, meRoutes } from './routes/authRoutes.js';
 import { assertAuthConfig } from './auth/tokens.js';
 import { seedCatalogTaskStates } from './models/CatalogTaskState.js';
 
@@ -21,10 +21,13 @@ const io = new Server(httpServer, {
   pingTimeout: 5000,
 });
 
+// Render pone un proxy delante: la IP real (para rate limit) viene en X-Forwarded-For.
+app.set('trust proxy', 1);
 app.use(cors());
 app.use(express.json({ limit: '10kb' }));
 
 app.use('/api/auth', authRoutes);
+app.use('/api/me', meRoutes);
 app.use('/api/rooms', roomRoutes);
 
 app.get('/health', (_req, res) => {

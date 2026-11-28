@@ -1,3 +1,5 @@
+import '../widgets/account_button.dart';
+import '../../logic/auth_provider.dart';
 import '../../core/join_link.dart';
 import "../widgets/custom_snackbar.dart";
 import 'dart:async';
@@ -67,6 +69,12 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
       (_) => TextEditingController(),
     );
     _codeFocusNodes = List.generate(_codeLength, (_) => FocusNode());
+
+    // Con cuenta, el nombre ya se conoce: se rellena (se puede cambiar).
+    final account = ref.read(authProvider);
+    if (account != null && account.isAccount && account.displayName != null) {
+      _userNameController.text = account.displayName!;
+    }
 
     // Entró desde un enlace/QR de invitación: directo a "Unirse" con el código.
     final invited = codeFromCurrentUrl();
@@ -451,6 +459,8 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
           iconTheme: IconThemeData(color: c.ink),
           title: const Text(''),
           actions: [
+            const AccountButton(showLabel: false),
+            const SizedBox(width: 8),
             TextButton.icon(
               onPressed: () => showOnboardingTour(
                 context,
@@ -525,6 +535,8 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      const AccountButton(),
+                      const SizedBox(width: 8),
                       TextButton.icon(
                         onPressed: () => showOnboardingTour(
                           context,

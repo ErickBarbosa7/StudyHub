@@ -27,6 +27,10 @@ abstract final class AppIcons {
   static const IconData copy = IconData(57502, fontFamily: _family);
   /// door-open
   static const IconData doorOpen = IconData(58326, fontFamily: _family);
+  /// eye
+  static const IconData eye = IconData(57530, fontFamily: _family);
+  /// eye-off
+  static const IconData eyeOff = IconData(57531, fontFamily: _family);
   /// grip-vertical
   static const IconData gripVertical = IconData(57579, fontFamily: _family);
   /// house
@@ -39,10 +43,14 @@ abstract final class AppIcons {
   static const IconData listChecks = IconData(57808, fontFamily: _family);
   /// list-plus
   static const IconData listPlus = IconData(57919, fontFamily: _family);
+  /// lock
+  static const IconData lock = IconData(57611, fontFamily: _family);
   /// log-in
   static const IconData logIn = IconData(57613, fontFamily: _family);
   /// log-out
   static const IconData logOut = IconData(57614, fontFamily: _family);
+  /// mail
+  static const IconData mail = IconData(57615, fontFamily: _family);
   /// message-square
   static const IconData messageSquare = IconData(57623, fontFamily: _family);
   /// message-square-off

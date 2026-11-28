@@ -143,7 +143,7 @@ Sockets: handshake `auth: { token }`. Sin token válido → conexión rechazada.
 - [ ] Salas de invitado sin actividad desaparecen tras el TTL; salas de cuenta no.
 - [ ] Una cuenta con 10 salas propias no puede crear la 11.ª (`409`).
 - [ ] Un invitado con salas activas que inicia sesión ve un diálogo; solo si acepta, las salas pasan a su cuenta.
-- [ ] 11 intentos de login fallidos en 15 min desde la misma IP devuelven 429.
+- [x] 11 intentos de login fallidos en 15 min desde la misma IP devuelven 429.
 
 ## 8. Plan de tareas
 
@@ -153,10 +153,10 @@ Fase A — Identidad (sin UI visible nueva)
 - [x] Frontend: `AuthProvider` obtiene token invitado al arrancar; `ApiService` y `WebSocketService` lo envían.
 
 Fase B — Cuentas
-- [ ] `register` (con conversión de invitado), `login`, `logout`, `/api/me`.
-- [ ] Rate limit + validación con zod.
-- [ ] Pantallas login/registro y botón en Home.
-- [ ] `merge-guest` + diálogo de fusión tras login.
+- [x] `register` (con conversión de invitado), `login`, `logout`, `/api/me`.
+- [x] Rate limit + validación con zod.
+- [x] Pantallas login/registro y botón en Home.
+- [x] `merge-guest` + diálogo de fusión tras login.
 
 Fase C — Salas persistentes
 - [ ] Cambios en `Room` (`ownerId`, `members`, `persistent`, `expireAt`) + script de migración.
@@ -184,3 +184,4 @@ Resueltas:
 - 2026-11-28: resueltas preguntas sobre salas de invitado y login con Google.
 - 2026-11-28: TTL 7 días, límite 10 salas, fusión con confirmación. Spec aprobado.
 - 2026-11-28: Fase A implementada. El refresh token es opaco (aleatorio, guardado como hash SHA-256 en `RefreshTokens` con TTL), no un JWT, así no hace falta `JWT_REFRESH_SECRET`. En el frontend la identidad vive en `AuthService` (singleton en `lib/data/services/auth_service.dart`), no en un provider de Riverpod; el provider llegará con la UI de cuentas en la Fase B. `send_message` ahora exige que el emisor esté en la sala.
+- 2026-11-28: Fase B implementada. Desvíos: contraseñas con `scrypt` de `node:crypto` (N=2^15) en lugar de argon2id, para evitar una dependencia nativa en Render; nivel de seguridad equivalente para este uso. Login/registro en un diálogo (`account_dialog.dart`) en vez de pantallas, con `AccountButton` en Home y en la pantalla de crear/unirse. `merge-guest` exige un `mergeToken` firmado (10 min) que el login emite solo si llega con token de invitado con salas; así nadie puede reclamar salas ajenas. Iniciar sesión cambia de identidad y reabre el socket; por eso solo se ofrece fuera de la sala. Registrarse desde dentro de la sala (aviso "guarda esta sala") queda en la Fase C. `POST /api/auth/guest` y `/register` también tienen límite (30 / 15 min por IP).

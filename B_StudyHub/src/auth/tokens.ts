@@ -37,7 +37,11 @@ export function signAccessToken(identity: AuthIdentity): string {
 export function verifyAccessToken(token: string): AuthIdentity | null {
   try {
     const payload = jwt.verify(token, getSecret(), { algorithms: ['HS256'] });
-    if (typeof payload === 'string' || typeof payload.sub !== 'string') {
+    if (
+      typeof payload === 'string' ||
+      typeof payload.sub !== 'string' ||
+      payload.purpose !== undefined
+    ) {
       return null;
     }
     const kind = payload.kind === 'account' ? 'account' : 'guest';
@@ -71,4 +75,40 @@ export async function consumeRefreshToken(token: string): Promise<string | null>
   });
   if (!doc || doc.expiresAt.getTime() < Date.now()) return null;
   return doc.userId.toString();
+}
+
+/** Revoca un refresh token (logout). No falla si ya no existía. */
+export async function revokeRefreshToken(token: string): Promise<void> {
+  await RefreshTokenModel.deleteOne({ tokenHash: hashToken(token) });
+}
+
+const MERGE_TOKEN_TTL_SECONDS = 10 * 60;
+
+/**
+ * Token de un solo propósito que demuestra que quien inició sesión como
+ * [accountId] era antes el invitado [guestId]. Se usa en `merge-guest`.
+ */
+export function signMergeToken(accountId: string, guestId: string): string {
+  return jwt.sign({ purpose: 'merge', guestId }, getSecret(), {
+    subject: accountId,
+    expiresIn: MERGE_TOKEN_TTL_SECONDS,
+    algorithm: 'HS256',
+  });
+}
+
+export function verifyMergeToken(token: string, accountId: string): string | null {
+  try {
+    const payload = jwt.verify(token, getSecret(), { algorithms: ['HS256'] });
+    if (
+      typeof payload === 'string' ||
+      payload.purpose !== 'merge' ||
+      payload.sub !== accountId ||
+      typeof payload.guestId !== 'string'
+    ) {
+      return null;
+    }
+    return payload.guestId;
+  } catch {
+    return null;
+  }
 }

@@ -1,3 +1,4 @@
+import '../widgets/account_button.dart';
 import '../../core/join_link.dart';
 import 'dart:math' as math;
 
@@ -95,6 +96,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
+                                  // Cuenta opcional (spec 001): no estorba al invitado.
+                                  AccountButton(showLabel: width >= 380),
+                                  const SizedBox(width: 8),
                                   const ThemeTogglePillButton(),
                                   const SizedBox(width: 4),
                                   IconButton(
