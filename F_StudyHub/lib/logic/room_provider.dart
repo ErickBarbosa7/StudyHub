@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models/room_model.dart';
 import '../data/models/user_model.dart';
 import '../data/services/api_service.dart';
+import '../data/services/auth_service.dart';
 import '../data/services/websocket_service.dart';
 import 'chat_provider.dart';
 import 'socket_provider.dart';
@@ -133,6 +134,24 @@ class RoomNotifier extends StateNotifier<RoomState> {
       state = const RoomState();
     });
 
+    _socketService.on('room_updated', (data) {
+      final map = data as Map<String, dynamic>;
+      final room = state.room;
+      if (room == null || map['roomId'] != room.roomId) return;
+      state = state.copyWith(
+        room: room.copyWith(
+          name: map['name'] as String?,
+          shortBreakMinutes: (map['shortBreakMinutes'] as num?)?.toInt(),
+          longBreakMinutes: (map['longBreakMinutes'] as num?)?.toInt(),
+        ),
+      );
+    });
+
+    _socketService.on('room_deleted', (_) {
+      debugPrint('[room] El dueño borró la sala');
+      endSession(message: 'El dueño borró esta sala.');
+    });
+
     _socketService.on('room_not_found', (_) {
       debugPrint('[room] La sala ya no existe en el servidor');
       endSession(message: 'La sala ya no existe o ha expirado.');
@@ -235,6 +254,18 @@ class RoomNotifier extends StateNotifier<RoomState> {
     }
   }
 
+  /// Vuelve a leer la sala del servidor (p. ej. tras registrarse se guarda).
+  Future<void> refreshRoom() async {
+    final room = state.room;
+    if (room == null) return;
+    try {
+      final fresh = await _apiService.getRoom(room.roomId);
+      if (state.room?.roomId == fresh.roomId) state = state.copyWith(room: fresh);
+    } catch (e) {
+      debugPrint('[room] No se pudo refrescar la sala: $e');
+    }
+  }
+
   Future<bool> restoreSavedSession() async {
     final prefs = await _getPrefs();
     final roomId = prefs.getString('session_room_id');
@@ -259,8 +290,10 @@ class RoomNotifier extends StateNotifier<RoomState> {
     state = state.copyWith(isRestoring: true, clearError: true);
     try {
       final room = await _apiService.getRoom(roomId);
+      // El servidor identifica por token: el id local debe coincidir con él
+      // (sesiones guardadas antes de la Fase A tenían un id aleatorio).
       final user = User(
-        id: userId,
+        id: await AuthService.instance.ensureUserId(),
         name: userName,
         avatarSeed: prefs.getString(_kAvatarSeedPref),
       );
@@ -291,14 +324,15 @@ class RoomNotifier extends StateNotifier<RoomState> {
     required String roomName,
     required String userName,
   }) async {
-    final user = User.generateLocal(userName);
-    state = state.copyWith(localUser: user, isCreating: true, clearError: true);
+    state = state.copyWith(isCreating: true, clearError: true);
 
     try {
-      final room = await _apiService.createRoom(
-        name: roomName,
-        hostId: user.id,
+      final user = User(
+        id: await AuthService.instance.ensureUserId(),
+        name: userName,
       );
+      state = state.copyWith(localUser: user);
+      final room = await _apiService.createRoom(name: roomName);
       await _resetRoomUiState();
       state = state.copyWith(room: room);
       await _saveSession(room, user);
@@ -327,10 +361,14 @@ class RoomNotifier extends StateNotifier<RoomState> {
     required String roomCode,
     required String userName,
   }) async {
-    final user = User.generateLocal(userName);
-    state = state.copyWith(localUser: user, isCreating: true, clearError: true);
+    state = state.copyWith(isCreating: true, clearError: true);
 
     try {
+      final user = User(
+        id: await AuthService.instance.ensureUserId(),
+        name: userName,
+      );
+      state = state.copyWith(localUser: user);
       final room = await _apiService.getRoom(roomCode.trim());
       await _resetRoomUiState();
       state = state.copyWith(room: room);
@@ -370,6 +408,66 @@ class RoomNotifier extends StateNotifier<RoomState> {
 
   /// Elige la maceta del avatar local. Devuelve el nombre de quien ya la tiene
   /// si está ocupada (y en ese caso no se emite nada), o `null` si se aplicó.
+  /// Renombra la sala (solo dueño). Devuelve un error para mostrar o null.
+  Future<String?> renameRoom(String name) async {
+    final room = state.room;
+    final trimmed = name.trim();
+    if (room == null) return 'No estás en una sala.';
+    if (trimmed.isEmpty) return 'Escribe un nombre.';
+    if (trimmed.length > 20) return 'Máximo 20 caracteres.';
+    if (trimmed == room.name) return null;
+    try {
+      final updated = await _apiService.renameRoom(room.roomId, trimmed);
+      if (state.room?.roomId == updated.roomId) {
+        state = state.copyWith(room: state.room!.copyWith(name: updated.name));
+      }
+      return null;
+    } catch (e) {
+      return e.toString().replaceFirst('Exception: ', '');
+    }
+  }
+
+  /// Cambia los descansos de la sala (solo dueño).
+  Future<String?> setBreaks({int? shortMinutes, int? longMinutes}) async {
+    final room = state.room;
+    if (room == null) return 'No estás en una sala.';
+    try {
+      final updated = await _apiService.updateRoom(
+        room.roomId,
+        shortBreakMinutes: shortMinutes,
+        longBreakMinutes: longMinutes,
+      );
+      if (state.room?.roomId == updated.roomId) {
+        state = state.copyWith(
+          room: state.room!.copyWith(
+            shortBreakMinutes: updated.shortBreakMinutes,
+            longBreakMinutes: updated.longBreakMinutes,
+          ),
+        );
+      }
+      return null;
+    } catch (e) {
+      return e.toString().replaceFirst('Exception: ', '');
+    }
+  }
+
+  /// Cambia el nombre visible en la sala. Devuelve un error para mostrar o null.
+  Future<String?> setName(String name) async {
+    final room = state.room;
+    final localUser = state.localUser;
+    final trimmed = name.trim();
+    if (room == null || localUser == null) return 'No estás en una sala.';
+    if (trimmed.isEmpty) return 'Escribe un nombre.';
+    if (trimmed.length > 15) return 'Máximo 15 caracteres.';
+    if (trimmed == localUser.name) return null;
+
+    state = state.copyWith(localUser: localUser.copyWith(name: trimmed));
+    _socketService.emit('set_name', {'roomId': room.roomId, 'name': trimmed});
+    final prefs = await _getPrefs();
+    await prefs.setString('session_user_name', trimmed);
+    return null;
+  }
+
   Future<String?> setAvatarSeed(String seed) async {
     final room = state.room;
     final localUser = state.localUser;

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 
 import '../../core/constants.dart';
+import 'auth_service.dart';
 
 enum SocketConnectionStatus { disconnected, connecting, connected }
 
@@ -63,7 +66,18 @@ class WebSocketService with WidgetsBindingObserver {
       debugPrint('[ws] Desconectado del servidor');
     });
 
+    // Cada reintento lleva el token más reciente conocido.
+    _socket.io.on('reconnect_attempt', (_) {
+      final token = AuthService.instance.currentAccessToken;
+      if (token != null) _socket.auth = {'token': token};
+    });
+
     _socket.onConnectError((err) {
+      // Token expirado o inválido: renovar y reintentar una vez por rechazo.
+      if (err.toString().contains('unauthorized')) {
+        unawaited(_reconnectWithFreshToken());
+        return;
+      }
       // No se notifica el error por intento: solo se informa al rendirnos
       // (reconnect_failed) para no hacer parpadear el banner.
       debugPrint('[ws] Error de conexión: $err');
@@ -159,7 +173,35 @@ class WebSocketService with WidgetsBindingObserver {
     if (!isConnected) {
       _status.value = SocketConnectionStatus.connecting;
     }
+    unawaited(_connectWithToken());
+  }
+
+  /// El servidor rechaza sockets sin access token válido (spec 001).
+  Future<void> _connectWithToken() async {
+    try {
+      final token = await AuthService.instance.getValidAccessToken();
+      _socket.auth = {'token': token};
+    } catch (e) {
+      debugPrint('[ws] No se pudo obtener identidad: $e');
+    }
     _socket.connect();
+  }
+
+  bool _refreshingToken = false;
+
+  Future<void> _reconnectWithFreshToken() async {
+    if (_refreshingToken) return;
+    _refreshingToken = true;
+    try {
+      final token = await AuthService.instance.forceRefresh();
+      _socket.auth = {'token': token};
+      _socket.connect();
+    } catch (e) {
+      debugPrint('[ws] No se pudo renovar el token: $e');
+      _status.value = SocketConnectionStatus.disconnected;
+    } finally {
+      _refreshingToken = false;
+    }
   }
 
   void disconnect() {

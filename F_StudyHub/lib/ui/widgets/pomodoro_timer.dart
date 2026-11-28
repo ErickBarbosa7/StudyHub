@@ -8,10 +8,11 @@ import '../../core/app_icons.dart';
 import '../../core/theme.dart';
 import '../../data/services/sound_service.dart';
 import '../../logic/pomodoro_provider.dart';
+import '../../logic/room_provider.dart';
 import '../room/room_widgets.dart';
 import 'mascot/pomodoro_mascot.dart';
 
-const _durationPresets = [5 * 60, 15 * 60, 30 * 60];
+const _durationPresets = [25 * 60, 5 * 60, 15 * 60];
 
 const _kMinCustomMinutes = 1;
 const _kMaxCustomMinutes = 180;
@@ -59,7 +60,7 @@ class _ModeStyle {
       accent: c.study,
       soft: c.studySoft,
       ink: c.study,
-      label: 'Estudio',
+      label: 'Enfoque',
       icon: AppIcons.bookOpen,
     ),
   };
@@ -82,7 +83,7 @@ String _statusText(PomodoroState state) {
   if (state.isFinished) {
     return state.isBreak
         ? 'Buen trabajo, tu descanso está listo'
-        : 'Descanso terminado. ¡A estudiar!';
+        : 'Descanso terminado. ¡De vuelta al enfoque!';
   }
   if (!state.isRunning) {
     return state.isBreak ? 'Descanso en pausa' : 'En pausa';
@@ -95,14 +96,14 @@ String _statusText(PomodoroState state) {
 }
 
 /// Explica qué hará la flecha de adelantar.
-String _nextHint(PomodoroState state) {
+String _nextHint(PomodoroState state, {int shortMinutes = 5, int longMinutes = 15}) {
   if (state.isBreak) {
-    return 'Siguiente: volver a estudiar';
+    return 'Siguiente: volver al enfoque';
   }
   final isLong = (state.completedFocus + 1) % kFocusRoundsBeforeLong == 0;
   return isLong
-      ? 'Siguiente: descanso largo · ${kLongBreakSeconds ~/ 60} min'
-      : 'Siguiente: descanso corto · ${kShortBreakSeconds ~/ 60} min';
+      ? 'Siguiente: descanso largo · $longMinutes min'
+      : 'Siguiente: descanso corto · $shortMinutes min';
 }
 
 /// Rondas de estudio hechas dentro del ciclo actual (0..4).
@@ -125,9 +126,10 @@ class PomodoroTimer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.colors;
     final state = ref.watch(pomodoroProvider);
+    final room = ref.watch(roomProvider.select((s) => s.room));
     final notifier = ref.read(pomodoroProvider.notifier);
     final style = _ModeStyle.of(state.mode, context.colors);
-    // Los descansos tienen duración fija: no se envía duración al servidor.
+    // Los descansos los fija la sala: no se envía duración al servidor.
     final int? focusDuration = state.isBreak ? null : state.totalSeconds;
 
     return LayoutBuilder(
@@ -139,7 +141,16 @@ class PomodoroTimer extends ConsumerWidget {
         final dialSize = math.min(bounded ? 280.0 : 240.0, width);
 
         final List<Widget> top = [
-          if (showTitle) ...[_Title(style: style), const SizedBox(height: 16)],
+          if (showTitle) ...[
+            _Title(style: style),
+            const SizedBox(height: 16),
+          ] else ...[
+            const Align(
+              alignment: Alignment.centerRight,
+              child: _PomodoroHelpButton(),
+            ),
+            const SizedBox(height: 8),
+          ],
           _ModeSelector(
             selectedMode: state.mode,
             enabled: !state.isRunning,
@@ -173,7 +184,11 @@ class PomodoroTimer extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            _nextHint(state),
+            _nextHint(
+              state,
+              shortMinutes: room?.shortBreakMinutes ?? 5,
+              longMinutes: room?.longBreakMinutes ?? 15,
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: c.muted,
@@ -213,6 +228,95 @@ class PomodoroTimer extends ConsumerWidget {
   }
 }
 
+/// Botón "?" del reloj: explica en tres líneas qué es un Pomodoro.
+class _PomodoroHelpButton extends StatelessWidget {
+  const _PomodoroHelpButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Tooltip(
+      message: '¿Qué es un Pomodoro?',
+      child: Material(
+        color: c.helpSoft,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => showDialog<void>(
+            context: context,
+            builder: (_) => const _PomodoroHelpDialog(),
+          ),
+          child: SizedBox(
+            width: 36,
+            height: 36,
+            child: Icon(AppIcons.circleHelp, size: 20, color: c.helpFg),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PomodoroHelpDialog extends StatelessWidget {
+  const _PomodoroHelpDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    Widget step(String n, String text) => Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 12,
+                backgroundColor: c.studySoft,
+                child: Text(
+                  n,
+                  style: TextStyle(
+                    color: c.study,
+                    fontSize: AppType.sizeCaption,
+                    fontWeight: AppType.weightBold,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  text,
+                  style: TextStyle(color: c.ink, fontSize: AppType.sizeBodyMedium),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return AlertDialog(
+      title: const Text('¿Qué es un Pomodoro?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Un reloj para concentrarte sin distracciones.',
+            style: TextStyle(color: c.muted, fontSize: AppType.sizeBodyMedium),
+          ),
+          step('1', 'Concéntrate 25 minutos sin parar.'),
+          step('2', 'Descansa 5 minutos.'),
+          step('3', 'Repite. Cada 4 rondas, descansa más.'),
+          step('✓', 'Todos en la sala ven el mismo reloj.'),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Entendido'),
+        ),
+      ],
+    );
+  }
+}
+
 class _Title extends StatelessWidget {
   const _Title({required this.style});
 
@@ -235,12 +339,13 @@ class _Title extends StatelessWidget {
             ),
           ),
         ),
+        const _PomodoroHelpButton(),
       ],
     );
   }
 }
 
-/// Selector de modo: Estudio · Descanso corto · Descanso largo.
+/// Selector de modo: Enfoque · Descanso corto · Descanso largo.
 class _ModeSelector extends StatelessWidget {
   const _ModeSelector({
     required this.selectedMode,
@@ -633,7 +738,7 @@ class _Controls extends StatelessWidget {
         RoomIconButton(
           size: 52,
           icon: AppIcons.skipForward,
-          tooltip: state.isBreak ? 'Volver a estudiar' : 'Adelantar descanso',
+          tooltip: state.isBreak ? 'Volver al enfoque' : 'Adelantar descanso',
           foreground: style.accent,
           background: style.soft,
           bordered: false,
@@ -659,7 +764,7 @@ class MiniTimerBar extends ConsumerWidget {
     final int done = _roundsDone(state);
     final String label = state.isBreak
         ? style.label
-        : 'Estudio · Ronda ${done + 1} de $kFocusRoundsBeforeLong';
+        : 'Enfoque · Ronda ${done + 1} de $kFocusRoundsBeforeLong';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
@@ -729,7 +834,7 @@ class MiniTimerBar extends ConsumerWidget {
           const SizedBox(width: 6),
           RoomIconButton(
             icon: AppIcons.skipForward,
-            tooltip: state.isBreak ? 'Volver a estudiar' : 'Adelantar descanso',
+            tooltip: state.isBreak ? 'Volver al enfoque' : 'Adelantar descanso',
             foreground: style.accent,
             background: style.soft,
             bordered: false,

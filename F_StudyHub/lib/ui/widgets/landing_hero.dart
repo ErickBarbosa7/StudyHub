@@ -11,46 +11,9 @@ import '../../core/theme.dart';
 /// columna con el botón "Crear o unirse a una sala".
 const double kLandingBreakpoint = 960;
 
-/// Marca + frase corta, en la parte de arriba.
-class LandingBrandRow extends StatelessWidget {
-  const LandingBrandRow({super.key, this.trailing});
+// Tonos claros sobre el rojo de marca; solo para el inicio.
 
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: const Color(0x24FFFFFF),
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: const Icon(AppIcons.timer, size: 20, color: Colors.white),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            'SALAS DE ESTUDIO EN TIEMPO REAL',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: context.colors.brandSoft,
-              fontSize: AppType.sizeCaption,
-              fontWeight: AppType.weightSemiBold,
-              letterSpacing: 1.1,
-            ),
-          ),
-        ),
-        ?trailing,
-      ],
-    );
-  }
-}
-
-/// "StudyHub" en grande: "Study" en blanco y "Hub" en verde claro. Toma todo
+/// "StudyHub" en grande: "Study" en blanco y "Hub" en coral. Toma todo
 /// el ancho disponible (hasta 150 px de fuente) y escala si no cabe.
 class LandingWordmark extends StatelessWidget {
   const LandingWordmark({super.key, required this.maxWidth});
@@ -70,7 +33,7 @@ class LandingWordmark extends StatelessWidget {
       child: Text.rich(
         TextSpan(
           style: TextStyle(
-            color: Colors.white,
+            color: context.colors.ink,
             fontSize: size,
             fontWeight: FontWeight.w800,
             letterSpacing: -size * 0.05,
@@ -80,7 +43,7 @@ class LandingWordmark extends StatelessWidget {
             const TextSpan(text: 'Study'),
             TextSpan(
               text: 'Hub',
-              style: TextStyle(color: context.colors.brandAccent),
+              style: TextStyle(color: context.colors.study),
             ),
           ],
         ),
@@ -100,9 +63,9 @@ class LandingTagline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      'Estudia y concéntrate en equipo.',
+      'Organízate y concéntrate en equipo.',
       style: TextStyle(
-        color: context.colors.brandText,
+        color: context.colors.muted,
         fontSize: math.min(30, math.max(20, width / 14)),
         fontWeight: AppType.weightMedium,
         height: 1.25,
@@ -142,21 +105,21 @@ class _Feature extends StatelessWidget {
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        border: Border.all(color: const Color(0x47FFFFFF)),
+        border: Border.all(color: context.colors.line),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 18, color: Colors.white),
+          Icon(icon, size: 18, color: context.colors.study),
           const SizedBox(width: 10),
           Flexible(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: context.colors.ink,
                 fontSize: AppType.sizeBody,
                 fontWeight: AppType.weightSemiBold,
               ),
@@ -168,7 +131,7 @@ class _Feature extends StatelessWidget {
   }
 }
 
-/// La animación del chico estudiando, directo sobre el verde de marca (sin
+/// La animación del chico estudiando, directo sobre el rojo de marca (sin
 /// tarjeta): el amarillo resalta y los grises claros se funden con el fondo.
 class LandingIllustration extends StatelessWidget {
   const LandingIllustration({super.key, required this.height});
@@ -234,8 +197,6 @@ class LandingHero extends StatelessWidget {
                   ? Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const LandingBrandRow(),
-                        const SizedBox(height: 36),
                         middle,
                         // Abajo: la ilustración, centrada, usando el alto que sobre.
                         Expanded(
@@ -249,11 +210,7 @@ class LandingHero extends StatelessWidget {
                   : SingleChildScrollView(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const LandingBrandRow(),
-                          const SizedBox(height: 32),
-                          middle,
-                        ],
+                        children: [middle],
                       ),
                     ),
             );

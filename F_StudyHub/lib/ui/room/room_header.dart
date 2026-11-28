@@ -1,3 +1,6 @@
+import '../../ui/widgets/custom_snackbar.dart';
+import '../settings/settings_sheet.dart';
+import 'temporary_room_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,19 +10,19 @@ import '../../core/theme.dart';
 import '../../data/models/user_model.dart';
 import '../../logic/chat_provider.dart';
 import '../../logic/room_provider.dart';
-import '../widgets/avatar_picker.dart';
 import '../widgets/qr_display.dart';
-import '../widgets/theme_toggle.dart';
 import 'room_widgets.dart';
+import 'spotify_now_playing.dart';
 
 void _copyCode(BuildContext context, String roomId) {
   Clipboard.setData(ClipboardData(text: roomId));
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text('Código $roomId copiado al portapapeles')),
-  );
+  showAppMessage(context, 'Código $roomId copiado al portapapeles');
 }
 
 /// Barra superior de la sala: nombre, código, personas, chat y ayuda.
+/// Ancho desde el que Spotify va en el centro exacto del encabezado.
+const double _kCenteredHeaderMinWidth = 1150;
+
 class RoomHeader extends ConsumerWidget {
   const RoomHeader({
     super.key,
@@ -52,9 +55,7 @@ class RoomHeader extends ConsumerWidget {
       clipBehavior: Clip.none,
       children: [
         RoomIconButton(
-          icon: chatHidden
-              ? AppIcons.messageSquareOff
-              : AppIcons.messageSquare,
+          icon: chatHidden ? AppIcons.messageSquareOff : AppIcons.messageSquare,
           tooltip: chatHidden ? 'Mostrar chat' : 'Ocultar chat',
           foreground: chatHidden ? c.muted : c.ink,
           onPressed: onToggleChat,
@@ -80,6 +81,8 @@ class RoomHeader extends ConsumerWidget {
         showRoomMembersSheet(context, onKick: onKick, layout: layout);
 
     if (layout == RoomLayout.phone) {
+      final bool narrow = MediaQuery.sizeOf(context).width < 360;
+      final double gap = narrow ? 6 : 8;
       return SizedBox(
         height: 64,
         child: Padding(
@@ -94,7 +97,7 @@ class RoomHeader extends ConsumerWidget {
                 background: c.errorSoft,
                 onPressed: onLeave,
               ),
-              const SizedBox(width: 4),
+              SizedBox(width: narrow ? 2 : 4),
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -124,24 +127,29 @@ class RoomHeader extends ConsumerWidget {
                                 color: c.muted,
                                 fontSize: AppType.sizeCaption,
                                 fontWeight: AppType.weightSemiBold,
-                                letterSpacing: 1.4,
+                                letterSpacing: narrow ? 1.0 : 1.4,
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            Icon(
-                              AppIcons.copy,
-                              size: 13,
-                              color: c.muted,
-                            ),
+                            // En pantallas muy angostas se omite el icono: el
+                            // código sigue copiándose al tocarlo.
+                            if (!narrow) ...[
+                              const SizedBox(width: 6),
+                              Icon(AppIcons.copy, size: 13, color: c.muted),
+                            ],
                           ],
                         ),
                     ],
                   ),
                 ),
               ),
+              // Móvil (spec 005): solo lo esencial. Spotify va en un mini
+              // reproductor sobre la navegación inferior; lo personal, en
+              // Configuración.
               chatToggle,
-              const SizedBox(width: 8),
+              SizedBox(width: gap),
               _PeopleButton(count: users.length, onPressed: openMembers),
+              SizedBox(width: gap),
+              const SettingsButton(),
             ],
           ),
         ),
@@ -149,74 +157,129 @@ class RoomHeader extends ConsumerWidget {
     }
 
     final bool wide = layout == RoomLayout.wide;
+    // Tres zonas (spec 005): sala a la izquierda, Spotify en el centro real del
+    // encabezado y ayuda + perfil + configuración a la derecha. Izquierda y
+    // derecha tienen el mismo flex, así el centro queda centrado aunque los
+    // lados tengan contenido distinto.
+    List<Widget> left({required bool codeLabel, required bool chipCompact}) => [
+        RoomIconButton(
+          icon: AppIcons.logOut,
+          tooltip: 'Salir de la sala',
+          foreground: c.error,
+          background: c.errorSoft,
+          borderColor: c.errorLine,
+          onPressed: onLeave,
+        ),
+        const SizedBox(width: 16),
+        Flexible(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                room?.name ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: c.ink,
+                  fontSize: wide ? 22 : 20,
+                  fontWeight: AppType.weightBold,
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 16),
+        if (room != null) ...[
+          _CodeChip(roomId: room.roomId, showLabel: codeLabel),
+          const SizedBox(width: 10),
+          RoomIconButton(
+            icon: AppIcons.qrCode,
+            tooltip: 'Mostrar código QR',
+            onPressed: () => QrDisplaySheet.show(context, room.roomId),
+          ),
+          const SizedBox(width: 10),
+          TemporaryRoomChip(compact: chipCompact),
+        ],
+      ];
+
+    List<Widget> right({required bool flexibleAvatars}) => [
+        // En laptop el chat se pliega desde su propia tarjeta (y el riel que
+        // queda al plegarlo); el botón del header es para tablet.
+        if (!wide) ...[chatToggle, const SizedBox(width: 10)],
+        RoomIconButton(
+          icon: AppIcons.circleHelp,
+          tooltip: '¿Cómo funciona?',
+          foreground: c.helpFg,
+          background: c.helpSoft,
+          borderColor: c.helpLine,
+          onPressed: onHelp,
+        ),
+        const SizedBox(width: 12),
+        if (flexibleAvatars)
+          Flexible(
+            child: _AvatarStack(users: users, showLabel: wide, onPressed: openMembers),
+          )
+        else
+          _AvatarStack(users: users, showLabel: wide, onPressed: openMembers),
+        const SizedBox(width: 10),
+        // Configuración al extremo derecho, junto al perfil. El tema vive
+        // dentro de Configuración.
+        const SettingsButton(),
+      ];
+
     return SizedBox(
       height: wide ? 80 : 76,
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 20),
-        child: Row(
-          children: [
-            RoomIconButton(
-              icon: AppIcons.logOut,
-              tooltip: 'Salir de la sala',
-              foreground: c.error,
-              background: c.errorSoft,
-              borderColor: c.errorLine,
-              onPressed: onLeave,
-            ),
-            const SizedBox(width: 16),
-            Flexible(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final double width = constraints.maxWidth;
+            // Con poco ancho no caben tres zonas iguales: Spotify ocupa el
+            // hueco libre entre la sala y los botones.
+            if (!wide || width < _kCenteredHeaderMinWidth) {
+              return Row(
                 children: [
-                  Text(
-                    room?.name ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: c.ink,
-                      fontSize: wide ? 22 : 20,
-                      fontWeight: AppType.weightBold,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                  if (wide)
-                    Text(
-                      'Sala de estudio',
-                      style: TextStyle(
-                        color: c.muted,
-                        fontSize: AppType.sizeLabel,
+                  ...left(codeLabel: wide, chipCompact: true),
+                  Expanded(
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: LayoutBuilder(
+                          builder: (context, box) => box.maxWidth < 44
+                              ? const SizedBox.shrink()
+                              : SpotifyNowPlaying(maxWidth: box.maxWidth),
+                        ),
                       ),
                     ),
+                  ),
+                  ...right(flexibleAvatars: false),
                 ],
-              ),
-            ),
-            const SizedBox(width: 16),
-            if (room != null) ...[
-              _CodeChip(roomId: room.roomId, showLabel: wide),
-              const SizedBox(width: 10),
-              RoomIconButton(
-                icon: AppIcons.qrCode,
-                tooltip: 'Mostrar código QR',
-                onPressed: () => QrDisplaySheet.show(context, room.roomId),
-              ),
-            ],
-            const Spacer(),
-            _AvatarStack(users: users, showLabel: wide, onPressed: openMembers),
-            const SizedBox(width: 12),
-            // En laptop el chat se pliega desde su propia tarjeta (y el riel que
-            // queda al plegarlo); el botón del header es para tablet.
-            if (!wide) ...[chatToggle, const SizedBox(width: 10)],
-            // Esta rama solo se alcanza en tablet y laptop; en celular la fila
-            // está llena y el toggle vive en la hoja de miembros.
-            const ThemeToggleIconButton(),
-            const SizedBox(width: 10),
-            RoomIconButton(
-              icon: AppIcons.circleHelp,
-              tooltip: '¿Cómo funciona?',
-              onPressed: onHelp,
-            ),
-          ],
+              );
+            }
+            final double center = (width * 0.28).clamp(44.0, 360.0);
+            final double side = (width - center) / 2;
+            return Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: left(codeLabel: side >= 560, chipCompact: side < 640),
+                  ),
+                ),
+                SizedBox(
+                  width: center,
+                  child: Center(child: SpotifyNowPlaying(maxWidth: center - 16)),
+                ),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: right(flexibleAvatars: true),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -358,10 +421,7 @@ class _AvatarStack extends StatelessWidget {
                 const SizedBox(width: 12),
                 Text(
                   label,
-                  style: TextStyle(
-                    color: c.muted,
-                    fontSize: AppType.sizeBody,
-                  ),
+                  style: TextStyle(color: c.muted, fontSize: AppType.sizeBody),
                 ),
               ],
             ],
@@ -427,12 +487,11 @@ Future<void> showRoomMembersSheet(
 }) {
   return showModalBottomSheet<void>(
     context: context,
-    backgroundColor: context.colors.surface,
+    // Transparente: el fondo lo pinta _MembersSheet con el tema vigente,
+    // así cambia al alternar claro/oscuro con la hoja abierta.
+    backgroundColor: Colors.transparent,
     isScrollControlled: true,
     constraints: const BoxConstraints(maxWidth: 520),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
     builder: (sheetContext) => _MembersSheet(
       layout: layout,
       onKick: (user) {
@@ -457,76 +516,75 @@ class _MembersSheet extends ConsumerWidget {
     final users = roomState.users;
     final bool iAmHost = room?.hostId == roomState.localUser?.id;
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Invita a tu equipo',
-              style: TextStyle(
-                color: c.ink,
-                fontSize: AppType.sizeTitle - 2,
-                fontWeight: AppType.weightBold,
+    return Material(
+      color: c.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Invita a tu equipo',
+                style: TextStyle(
+                  color: c.ink,
+                  fontSize: AppType.sizeTitle - 2,
+                  fontWeight: AppType.weightBold,
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Comparte el código o el QR para que entren a esta sala.',
-              style: TextStyle(color: c.muted, fontSize: AppType.sizeBody),
-            ),
-            if (room != null) ...[
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: _CodeChip(roomId: room.roomId, showLabel: true),
-                  ),
-                  const SizedBox(width: 10),
-                  RoomIconButton(
-                    icon: AppIcons.qrCode,
-                    tooltip: 'Mostrar código QR',
-                    onPressed: () => QrDisplaySheet.show(context, room.roomId),
-                  ),
-                ],
+              const SizedBox(height: 4),
+              Text(
+                'Comparte el código o el QR para que entren a esta sala.',
+                style: TextStyle(color: c.muted, fontSize: AppType.sizeBody),
               ),
+              if (room != null) ...[
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _CodeChip(roomId: room.roomId, showLabel: true),
+                    ),
+                    const SizedBox(width: 10),
+                    RoomIconButton(
+                      icon: AppIcons.qrCode,
+                      tooltip: 'Mostrar código QR',
+                      onPressed: () =>
+                          QrDisplaySheet.show(context, room.roomId),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 24),
+              Text(
+                users.length == 1
+                    ? 'En la sala · 1 persona'
+                    : 'En la sala · ${users.length} personas',
+                style: TextStyle(
+                  color: c.ink,
+                  fontSize: AppType.sizeBodyLarge,
+                  fontWeight: AppType.weightBold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              for (var i = 0; i < users.length; i++)
+                _MemberRow(
+                  user: users[i],
+                  index: i,
+                  isHost: room?.hostId == users[i].id,
+                  isMe: roomState.localUser?.id == users[i].id,
+                  canKick:
+                      iAmHost &&
+                      room?.hostId != users[i].id &&
+                      roomState.localUser?.id != users[i].id,
+                  onKick: () => onKick(users[i]),
+                ),
             ],
-            const SizedBox(height: 24),
-            Text(
-              users.length == 1
-                  ? 'En la sala · 1 persona'
-                  : 'En la sala · ${users.length} personas',
-              style: TextStyle(
-                color: c.ink,
-                fontSize: AppType.sizeBodyLarge,
-                fontWeight: AppType.weightBold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            for (var i = 0; i < users.length; i++)
-              _MemberRow(
-                user: users[i],
-                index: i,
-                isHost: room?.hostId == users[i].id,
-                isMe: roomState.localUser?.id == users[i].id,
-                canKick:
-                    iAmHost &&
-                    room?.hostId != users[i].id &&
-                    roomState.localUser?.id != users[i].id,
-                onKick: () => onKick(users[i]),
-                onPickAvatar: roomState.localUser?.id == users[i].id
-                    ? () => showAvatarPicker(context)
-                    : null,
-              ),
-            // En celular la barra del header no cabe un cuarto botón sin dejar el
-            // nombre de la sala ilegible, así que el cambio de tema vive aquí.
-            if (layout == RoomLayout.phone) ...[
-              const SizedBox(height: 18),
-              const ThemeToggleRow(),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -541,7 +599,6 @@ class _MemberRow extends StatelessWidget {
     required this.isMe,
     required this.canKick,
     required this.onKick,
-    this.onPickAvatar,
   });
 
   final User user;
@@ -553,7 +610,6 @@ class _MemberRow extends StatelessWidget {
 
   /// Solo la fila propia: abrir el selector de macetas. No se añade nada visible
   /// a la hoja para no recargarla; se toca la propia fila.
-  final VoidCallback? onPickAvatar;
 
   @override
   Widget build(BuildContext context) {
@@ -591,11 +647,7 @@ class _MemberRow extends StatelessWidget {
           ],
           if (isMe) ...[
             const SizedBox(width: 8),
-            RoomChip(
-              label: 'Tú',
-              background: c.studySoft,
-              foreground: c.study,
-            ),
+            RoomChip(label: 'Tú', background: c.studySoft, foreground: c.study),
           ],
           if (canKick) ...[
             const SizedBox(width: 8),
@@ -610,21 +662,6 @@ class _MemberRow extends StatelessWidget {
       ),
     );
 
-    final onPickAvatar = this.onPickAvatar;
-    if (onPickAvatar == null) return row;
-
-    return Semantics(
-      button: true,
-      label: 'Cambiar tu avatar',
-      excludeSemantics: true,
-      child: Tooltip(
-        message: 'Cambiar tu avatar',
-        child: InkWell(
-          onTap: onPickAvatar,
-          borderRadius: BorderRadius.circular(16),
-          child: row,
-        ),
-      ),
-    );
+    return row;
   }
 }

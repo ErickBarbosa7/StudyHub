@@ -1,3 +1,6 @@
+import '../../ui/widgets/custom_snackbar.dart';
+import '../widgets/account_button.dart';
+import '../../core/join_link.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -12,7 +15,6 @@ import '../../logic/socket_provider.dart';
 import '../../ui/widgets/connection_banner.dart';
 import '../../ui/widgets/landing_hero.dart';
 import '../../ui/widgets/mascot/onboarding_tour.dart';
-import '../../ui/widgets/theme_toggle.dart';
 import 'create_room_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -32,7 +34,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           .read(roomProvider.notifier)
           .restoreSavedSession();
       // En pantallas anchas el inicio ya muestra la sala restaurada.
-      if (restored &&
+      if ((restored || codeFromCurrentUrl() != null) &&
           mounted &&
           MediaQuery.sizeOf(context).width < kLandingBreakpoint) {
         Navigator.of(context).pushNamed(CreateRoomScreen.routeName);
@@ -58,9 +60,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (next.error != null && next.error != previous?.error) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(next.error!)));
+          showAppMessage(context, next.error!, error: true);
           ref.read(roomProvider.notifier).clearError();
         });
       }
@@ -94,14 +94,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const ThemeTogglePillButton(),
+                                  // Cuenta opcional (spec 001): no estorba al invitado.
+                                  AccountButton(showLabel: width >= 380),
+
                                   const SizedBox(width: 4),
                                   IconButton(
                                     onPressed: _showHowItWorks,
                                     tooltip: '¿Cómo funciona?',
+                                    style: IconButton.styleFrom(
+                                      backgroundColor: c.helpSoft,
+                                      side: BorderSide(color: c.helpLine),
+                                      minimumSize: const Size(44, 44),
+                                    ),
                                     icon: Icon(
                                       AppIcons.circleHelp,
-                                      color: c.brandSoft,
+                                      color: c.helpFg,
                                     ),
                                   ),
                                 ],
@@ -129,18 +136,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  const SizedBox(
+                                  SizedBox(
                                     width: 20,
                                     height: 20,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.5,
-                                      color: Colors.white,
+                                      color: c.study,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
                                   Text(
                                     'Restaurando tu sesión anterior...',
-                                    style: TextStyle(color: c.brandSoft),
+                                    style: TextStyle(color: c.muted),
                                   ),
                                 ],
                               ),
@@ -162,15 +169,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 icon: const Icon(AppIcons.plus),
                                 label: const Text('Crear o unirse a una sala'),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: c.brand,
-                                  disabledBackgroundColor: const Color(
-                                    0x80FFFFFF,
-                                  ),
+                                  backgroundColor: c.study,
+                                  foregroundColor: c.onAccent,
                                   elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
+                                  shape: const StadiumBorder(),
                                 ),
                               ),
                             ),
@@ -185,14 +187,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   icon: const Icon(AppIcons.arrowLeft),
                                   label: const Text('Volver a la sala'),
                                   style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.white,
-                                    side: const BorderSide(
-                                      color: Color(0x80FFFFFF),
+                                    foregroundColor: c.ink,
+                                    side: BorderSide(
+                                      color: c.line,
                                       width: 1.5,
                                     ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
+                                    shape: const StadiumBorder(),
                                   ),
                                 ),
                               ),

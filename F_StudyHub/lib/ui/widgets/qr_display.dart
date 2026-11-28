@@ -1,3 +1,5 @@
+import '../../ui/widgets/custom_snackbar.dart';
+import '../../core/join_link.dart';
 import 'package:flutter/material.dart';
 import '../../core/app_icons.dart';
 import 'package:flutter/services.dart';
@@ -69,7 +71,7 @@ class QrDisplaySheet extends StatelessWidget {
                   borderRadius: BorderRadius.circular(24),
                 ),
                 child: QrImageView(
-                  data: roomId,
+                  data: joinUrl(roomId),
                   version: QrVersions.auto,
                   size: 200,
                   backgroundColor: Colors.white,
@@ -119,9 +121,7 @@ class QrDisplaySheet extends StatelessWidget {
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: roomId));
                   if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Código $roomId copiado al portapapeles')),
-                  );
+                  showAppMessage(context, 'Código $roomId copiado al portapapeles');
                 },
                 icon: const Icon(AppIcons.copy, size: 20),
                 label: const Text('Copiar código'),

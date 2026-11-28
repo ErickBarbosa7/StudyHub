@@ -1,3 +1,4 @@
+import 'preferences_provider.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riverpod;
@@ -7,6 +8,7 @@ import 'package:flutter_riverpod/legacy.dart'
 import '../data/models/message_model.dart';
 import '../data/services/websocket_service.dart';
 import 'room_provider.dart';
+import '../data/services/sound_service.dart';
 import 'socket_provider.dart';
 
 class ChatState {
@@ -16,6 +18,7 @@ class ChatState {
     this.error,
     this.unreadCount = 0,
     this.typingUsers = const {},
+    this.replyingTo,
   });
 
   final List<Message> messages;
@@ -26,6 +29,9 @@ class ChatState {
   /// Quién está escribiendo ahora (id -> nombre), sin contar al usuario local.
   final Map<String, String> typingUsers;
 
+  /// Mensaje al que se va a responder con el próximo envío (spec 003).
+  final Message? replyingTo;
+
   ChatState copyWith({
     List<Message>? messages,
     bool? isLoadingHistory,
@@ -33,6 +39,8 @@ class ChatState {
     bool clearError = false,
     int? unreadCount,
     Map<String, String>? typingUsers,
+    Message? replyingTo,
+    bool clearReply = false,
   }) {
     return ChatState(
       messages: messages ?? this.messages,
@@ -40,6 +48,7 @@ class ChatState {
       error: clearError ? null : (error ?? this.error),
       unreadCount: unreadCount ?? this.unreadCount,
       typingUsers: typingUsers ?? this.typingUsers,
+      replyingTo: clearReply ? null : (replyingTo ?? this.replyingTo),
     );
   }
 }
@@ -55,9 +64,18 @@ class ChatNotifier extends StateNotifier<ChatState> {
       state = ChatState(messages: messages);
     });
 
+    _socketService.on('chat_cleared', (_) {
+      _clearTypingTimers();
+      state = const ChatState();
+    });
+
     _socketService.on('new_message', (data) {
       final message = Message.fromJson(data as Map<String, dynamic>);
       _removeTyping(message.senderId);
+      // Sonido solo para mensajes de otras personas (spec 004).
+      if (message.senderId != _senderId) {
+        _roomProvider.read(soundProvider.notifier).playChatMessageSound();
+      }
       state = state.copyWith(
         messages: [...state.messages, message],
         unreadCount: _isChatVisible ? 0 : state.unreadCount + 1,
@@ -72,6 +90,19 @@ class ChatNotifier extends StateNotifier<ChatState> {
         messages: [
           for (final m in state.messages)
             m.id == messageId ? m.copyWith(reactions: reactions) : m,
+        ],
+      );
+    });
+
+    _socketService.on('message_preview', (data) {
+      final map = data as Map<String, dynamic>;
+      final messageId = map['messageId'] as String?;
+      final preview = LinkPreview.fromJson(map['linkPreview']);
+      if (messageId == null || preview == null) return;
+      state = state.copyWith(
+        messages: [
+          for (final m in state.messages)
+            m.id == messageId ? m.copyWith(linkPreview: preview) : m,
         ],
       );
     });
@@ -129,12 +160,26 @@ class ChatNotifier extends StateNotifier<ChatState> {
     if (text.trim().isEmpty) return;
 
     notifyTyping(false);
+    final replyTo = state.replyingTo;
     _socketService.emit('send_message', {
       'roomId': roomId,
       'senderId': senderId,
       'text': text.trim(),
+      if (replyTo != null) 'replyToId': replyTo.id,
     });
+    if (replyTo != null) state = state.copyWith(clearReply: true);
   }
+
+  /// Vacía el chat para todos. El servidor solo lo acepta del dueño.
+  void clearChat() {
+    final roomId = _roomId;
+    if (roomId == null) return;
+    _socketService.emit('clear_chat', {'roomId': roomId});
+  }
+
+  void startReply(Message message) => state = state.copyWith(replyingTo: message);
+
+  void cancelReply() => state = state.copyWith(clearReply: true);
 
   void toggleReaction(String messageId, String emoji) {
     final roomId = _roomId;
@@ -157,6 +202,8 @@ class ChatNotifier extends StateNotifier<ChatState> {
     final roomId = _roomId;
     final userId = _senderId;
     if (roomId == null || userId == null) return;
+    // Privacidad (spec 005): con la opción apagada no se avisa que escribes.
+    if (isTyping && !_roomProvider.read(preferencesProvider).shareTyping) return;
 
     if (!isTyping) {
       if (!_typingSent) return;

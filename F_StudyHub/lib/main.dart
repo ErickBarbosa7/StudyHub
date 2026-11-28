@@ -1,6 +1,8 @@
+import 'logic/preferences_provider.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'data/services/spotify_service.dart';
 import 'package:flutter/services.dart';
 import 'core/app_icons.dart';
 import 'ui/widgets/inactivity_detector.dart';
@@ -15,7 +17,7 @@ import 'ui/screens/home_screen.dart';
 Widget _buildErrorWidget(FlutterErrorDetails errorDetails) {
   // Esta pantalla se dibuja cuando el árbol ya está roto, así que no hay
   // MaterialApp del que sacar el tema: se queda en la paleta clara.
-  final c = AppColors.forBrightness(Brightness.light);
+  const c = AppColors.light;
 
   return Builder(
     builder: (context) {
@@ -82,7 +84,13 @@ void main() {
   runZonedGuarded(
     () async {
       WidgetsFlutterBinding.ensureInitialized();
-      final initialThemeMode = await loadSavedThemeMode();
+      final initialPalette = await loadSavedPalette();
+      // Vuelta del permiso de Spotify (?code=...): canjear antes de dibujar.
+      try {
+        await SpotifyService.instance.handleRedirectIfAny();
+      } catch (e) {
+        debugPrint('[spotify] No se pudo completar la conexión: $e');
+      }
       FlutterError.onError = (details) {
         debugPrint('[FlutterError] ${details.exceptionAsString()}');
         debugPrint('${details.stack}');
@@ -94,7 +102,7 @@ void main() {
       runApp(
         ProviderScope(
           overrides: [
-            initialThemeModeProvider.overrideWithValue(initialThemeMode),
+            initialPaletteProvider.overrideWithValue(initialPalette),
           ],
           child: const StudyHubApp(),
         ),
@@ -113,25 +121,41 @@ class StudyHubApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final themeMode = ref.watch(themeProvider);
+    final palette = ref.watch(themeProvider);
+    final prefs = ref.watch(preferencesProvider);
 
     return InactivityDetector(
       child: MaterialApp(
         title: 'StudyHub',
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        themeMode: themeMode,
+        // Paleta elegida (spec 005). En automática: blanca o negra según el
+        // sistema; las demás fijan su propio modo.
+        theme: buildPaletteTheme(palette, Brightness.light),
+        darkTheme: buildPaletteTheme(palette, Brightness.dark),
+        themeMode: themeModeFor(palette),
         builder: (context, child) {
           // Iconos de la barra de estado legibles sobre el fondo del modo activo.
           final isDark = Theme.of(context).brightness == Brightness.dark;
-          return AnnotatedRegion<SystemUiOverlayStyle>(
-            value: isDark
-                ? SystemUiOverlayStyle.light
-                : SystemUiOverlayStyle.dark,
-            child: child!,
+          // Tamaño de texto y animaciones según Configuración (spec 005).
+          final media = MediaQuery.of(context);
+          return MediaQuery(
+            data: media.copyWith(
+              textScaler: TextScaler.linear(prefs.textScale),
+              disableAnimations: media.disableAnimations || prefs.reduceMotion,
+            ),
+            child: AnnotatedRegion<SystemUiOverlayStyle>(
+              value: isDark
+                  ? SystemUiOverlayStyle.light
+                  : SystemUiOverlayStyle.dark,
+              child: child!,
+            ),
           );
         },
-        home: const HomeScreen(),
+        // No se usa `home`: es incompatible con onGenerateInitialRoutes.
+        // El enlace de invitación es `/?sala=CODIGO`: Flutter lo leería como una
+        // ruta desconocida. Siempre se arranca en el inicio y la pantalla lee el código.
+        onGenerateInitialRoutes: (_) => [
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+        ],
         routes: {
           CreateRoomScreen.routeName: (_) => const CreateRoomScreen(),
         },

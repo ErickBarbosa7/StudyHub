@@ -17,7 +17,7 @@ import 'package:flutter/material.dart';
 // Paleta anterior — filosofía:
 // Filosofía:
 // • Neutros cálidos como base → reducen ruido visual.
-// • Verde profundo → foco, acciones e interacción.
+// • Violeta profundo → foco, acciones e interacción.
 // • Verde suave → estados secundarios y superficies.
 // • Dorado → recompensa y progreso, no acciones.
 // • Rojo → errores exclusivamente.
@@ -32,26 +32,6 @@ import 'package:flutter/material.dart';
 //   sageSoft #E8EEE8 · goldSoft #F3EEDF · error #C94A4A
 //   estados: done #10B981 · inProgress #F59E0B · pending #F43F5E
 // ─────────────────────────────────────────────────────────────
-
-// ═════════════════════════════════════════════════════════════
-// PALETA ACTIVA
-// ═════════════════════════════════════════════════════════════
-
-/// Paletas disponibles. Cada una tiene versión clara y oscura en [AppColors].
-enum AppPalette {
-  /// Verde azulado, ámbar e índigo (la original).
-  estudio,
-
-  /// Azules suaves / pastel: concentración y calma.
-  azul,
-
-  /// Azul índigo de foco + ámbar + verde azulado: tres tonos que se distinguen
-  /// de un vistazo (estudio, descanso corto, descanso largo).
-  enfoque,
-}
-
-/// Paleta que usa la app. Cambiar a [AppPalette.estudio] para volver al verde.
-const AppPalette kPalette = AppPalette.estudio;
 
 // ═════════════════════════════════════════════════════════════
 // TOKENS DE COLOR
@@ -90,9 +70,18 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.snackText,
     required this.shadow,
     required this.brand,
-    required this.brandSoft,
-    required this.brandText,
-    required this.brandAccent,
+    required this.taskFg,
+    required this.taskSoft,
+    required this.taskLine,
+    required this.chatFg,
+    required this.chatSoft,
+    required this.chatLine,
+    required this.helpFg,
+    required this.helpSoft,
+    required this.helpLine,
+    required this.themeFg,
+    required this.themeSoft,
+    required this.themeLine,
   });
 
   // ── Neutros ────────────────────────────────────────────────
@@ -152,14 +141,14 @@ class AppColors extends ThemeExtension<AppColors> {
 
   // ── Acento decorativo ──────────────────────────────────────
 
-  /// Tono medio del verde azulado.
+  /// Tono medio del violeta.
   final Color sageMid;
 
   // ── Sobre acento ───────────────────────────────────────────
 
   /// Texto e iconos colocados sobre [study] o [bg] (botón principal, avisos).
   ///
-  /// En oscuro se invierte a un verde muy oscuro: el acento es claro y necesita
+  /// En oscuro se invierte a un violeta muy oscuro: el acento es claro y necesita
   /// texto oscuro encima para mantener el contraste.
   final Color onAccent;
 
@@ -182,225 +171,190 @@ class AppColors extends ThemeExtension<AppColors> {
 
   // ── Marca ──────────────────────────────────────────────────
 
-  /// Fondo del panel de marca del inicio (blanco encima). Verde profundo en
+  /// Fondo del panel de marca del inicio (blanco encima). Violeta profundo en
   /// ambos modos: en oscuro se hunde para no ser el bloque más brillante de la
   /// pantalla, pero sigue dando contraste al texto blanco.
   final Color brand;
 
-  /// Texto secundario sobre [brand].
-  final Color brandSoft;
+  // ── Identidad por sección: tareas (violeta) y chat (rosa) ──
+  final Color taskFg;
+  final Color taskSoft;
+  final Color taskLine;
+  final Color chatFg;
+  final Color chatSoft;
+  final Color chatLine;
 
-  /// Frase principal sobre [brand].
-  final Color brandText;
-
-  /// Acento sobre [brand] (la palabra "Hub" del nombre).
-  final Color brandAccent;
+  // ── Botones de acción con identidad propia ────────────────
+  /// Ayuda (azul) y modo claro/oscuro (índigo): cada control con su color.
+  final Color helpFg;
+  final Color helpSoft;
+  final Color helpLine;
+  final Color themeFg;
+  final Color themeSoft;
+  final Color themeLine;
 
   /// Paleta clara: la que se usó siempre hasta ahora.
   static const light = AppColors(
-    bg: Color(0xFFF3F2EE),
+    bg: Color(0xFFFAF8F4),
     surface: Color(0xFFFFFFFF),
-    ink: Color(0xFF1C2321),
-    muted: Color(0xFF5D6763),
-    line: Color(0xFFE3E1DA),
-    track: Color(0xFFEEEDE8),
-    ringTrack: Color(0xFFE9E7E1),
-    disabled: Color(0xFFC9C6BC),
-    study: Color(0xFF1F6B5C),
-    studySoft: Color(0xFFE3EFEB),
-    rest: Color(0xFFA65A00),
-    restSoft: Color(0xFFFAEBD5),
-    restInk: Color(0xFF8A4B00),
-    longRest: Color(0xFF484C9B),
-    longRestSoft: Color(0xFFE8E9F6),
-    error: Color(0xFFB3372F),
-    errorSoft: Color(0xFFF9E7E4),
-    errorLine: Color(0xFFE8C6C1),
-    sageMid: Color(0xFF8DB8AC),
-    onAccent: Color(0xFFF3F2EE),
-    snackBg: Color(0xFF1C2321),
-    snackText: Color(0xFFF3F2EE),
-    shadow: Color(0x0F1F6B5C),
-    brand: Color(0xFF1F6B5C),
-    brandSoft: Color(0xFFCFE5DF),
-    brandText: Color(0xFFE3F1EC),
-    brandAccent: Color(0xFF9FD3C4),
+    ink: Color(0xFF24282A),
+    muted: Color(0xFF62696B),
+    line: Color(0xFFE7E4DC),
+    track: Color(0xFFF1EEE7),
+    ringTrack: Color(0xFFE8E5DC),
+    disabled: Color(0xFFCFCDC5),
+    study: Color(0xFF077C96),
+    studySoft: Color(0xFFD9F2F7),
+    rest: Color(0xFF16A34A),
+    restSoft: Color(0xFFDCF7E4),
+    restInk: Color(0xFF0F7A36),
+    longRest: Color(0xFF0284C7),
+    longRestSoft: Color(0xFFDCF2FD),
+    error: Color(0xFFDC2F3F),
+    errorSoft: Color(0xFFFDE4E6),
+    errorLine: Color(0xFFF4B6BC),
+    sageMid: Color(0xFF3FB6CC),
+    onAccent: Color(0xFFFFFFFF),
+    snackBg: Color(0xFF24282A),
+    snackText: Color(0xFFF4F3EE),
+    shadow: Color(0x26077C96),
+    helpFg: Color(0xFFB45309),
+    helpSoft: Color(0xFFFFEFD0),
+    helpLine: Color(0xFFF8D68E),
+    themeFg: Color(0xFF6D3BE8),
+    themeSoft: Color(0xFFEDE7FF),
+    themeLine: Color(0xFFD8CCFB),
+    taskFg: Color(0xFF077C96),
+    taskSoft: Color(0xFFD9F2F7),
+    taskLine: Color(0xFFB3E1EB),
+    chatFg: Color(0xFF077C96),
+    chatSoft: Color(0xFFD9F2F7),
+    chatLine: Color(0xFFB3E1EB),
+    brand: Color(0xFFF5F1EA),
   );
 
-  /// Paleta oscura.
-  ///
-  /// Mantiene la identidad "Estudio" (verde azulado, ámbar, índigo) aclarando y
-  /// desaturando los acentos para que tengan contraste sobre fondo oscuro, y
-  /// respetando la regla del diseño: ni negro ni blanco puros.
+  /// Paleta oscura (rojo coral aclarado para contraste).
   static const dark = AppColors(
-    bg: Color(0xFF14181A),
-    surface: Color(0xFF1D2224),
-    ink: Color(0xFFE8EDEB),
-    muted: Color(0xFF9BA6A3),
-    line: Color(0xFF2C3234),
-    track: Color(0xFF242A2C),
-    ringTrack: Color(0xFF2A3134),
-    disabled: Color(0xFF5A625F),
-    study: Color(0xFF4FBFA5),
-    studySoft: Color(0xFF123028),
-    rest: Color(0xFFE0912F),
-    restSoft: Color(0xFF33240E),
-    restInk: Color(0xFFF0B36A),
-    longRest: Color(0xFF9DA1F0),
-    longRestSoft: Color(0xFF1F2240),
-    error: Color(0xFFE5786F),
-    errorSoft: Color(0xFF33201E),
-    errorLine: Color(0xFF4A2B28),
-    sageMid: Color(0xFF5C8A7F),
-    onAccent: Color(0xFF0F1F1B),
-    snackBg: Color(0xFFE8EDEB),
-    snackText: Color(0xFF14181A),
+    bg: Color(0xFF161A1C),
+    surface: Color(0xFF1F2528),
+    ink: Color(0xFFECEFEF),
+    muted: Color(0xFFA3ACAE),
+    line: Color(0xFF2E3538),
+    track: Color(0xFF262C2F),
+    ringTrack: Color(0xFF2C3336),
+    disabled: Color(0xFF5E6669),
+    study: Color(0xFF38D0E8),
+    studySoft: Color(0xFF0F3A44),
+    rest: Color(0xFF4ADE80),
+    restSoft: Color(0xFF12301F),
+    restInk: Color(0xFFA6EBC3),
+    longRest: Color(0xFF7DD3FC),
+    longRestSoft: Color(0xFF12344A),
+    error: Color(0xFFFF6B78),
+    errorSoft: Color(0xFF3A1F22),
+    errorLine: Color(0xFF5A2C31),
+    sageMid: Color(0xFF22A9C2),
+    onAccent: Color(0xFF04262D),
+    snackBg: Color(0xFFECEFEF),
+    snackText: Color(0xFF161A1C),
     shadow: Color(0x8A000000),
-    brand: Color(0xFF0F4238),
-    brandSoft: Color(0xFFCFE5DF),
-    brandText: Color(0xFFE3F1EC),
-    brandAccent: Color(0xFF9FD3C4),
+    helpFg: Color(0xFFFFB84D),
+    helpSoft: Color(0xFF3D2E0C),
+    helpLine: Color(0xFF5A4415),
+    themeFg: Color(0xFFB79BFF),
+    themeSoft: Color(0xFF2A2050),
+    themeLine: Color(0xFF42367A),
+    taskFg: Color(0xFF38D0E8),
+    taskSoft: Color(0xFF0F3A44),
+    taskLine: Color(0xFF1D5565),
+    chatFg: Color(0xFF38D0E8),
+    chatSoft: Color(0xFF0F3A44),
+    chatLine: Color(0xFF1D5565),
+    brand: Color(0xFF1B2124),
   );
 
-  /// Paleta "Azul suave", clara: azules pastel para concentración y calma.
-  ///
-  /// Misma estructura que [light]; solo cambian los tonos. El azul de estudio
-  /// (#3D6FA5) es el más claro que aún da contraste AA con texto claro encima.
-  static const blueLight = AppColors(
-    bg: Color(0xFFF1F5FA),
-    surface: Color(0xFFFFFFFF),
-    ink: Color(0xFF1E2A3A),
-    muted: Color(0xFF5B6B7F),
-    line: Color(0xFFDCE5EF),
-    track: Color(0xFFE8EEF5),
-    ringTrack: Color(0xFFE1E9F2),
-    disabled: Color(0xFFC2CCD8),
-    study: Color(0xFF3D6FA5),
-    studySoft: Color(0xFFE1ECF7),
-    rest: Color(0xFFA8621A),
-    restSoft: Color(0xFFFBEEDC),
-    restInk: Color(0xFF8A4E10),
-    longRest: Color(0xFF6B62B0),
-    longRestSoft: Color(0xFFECEAF7),
-    error: Color(0xFFB3372F),
-    errorSoft: Color(0xFFF9E7E4),
-    errorLine: Color(0xFFE8C6C1),
-    sageMid: Color(0xFF93B4D6),
-    onAccent: Color(0xFFF1F5FA),
-    snackBg: Color(0xFF1E2A3A),
-    snackText: Color(0xFFF1F5FA),
-    shadow: Color(0x0F3D6FA5),
-    brand: Color(0xFF2F5F94),
-    brandSoft: Color(0xFFD2E3F4),
-    brandText: Color(0xFFE6F0FA),
-    brandAccent: Color(0xFFA9CBEA),
+  /// Paleta "Negra" (spec 005): negro neutro, sin el tinte azulado de
+  /// [dark]. Acentos cian iguales a la oscura.
+  static const black = AppColors(
+    bg: Color(0xFF0B0B0C),
+    surface: Color(0xFF161618),
+    ink: Color(0xFFF2F2F3),
+    muted: Color(0xFFA6A6AD),
+    line: Color(0xFF2A2A2E),
+    track: Color(0xFF1E1E21),
+    ringTrack: Color(0xFF26262A),
+    disabled: Color(0xFF5A5A61),
+    study: Color(0xFF38D0E8),
+    studySoft: Color(0xFF0D2C33),
+    rest: Color(0xFF4ADE80),
+    restSoft: Color(0xFF102A1B),
+    restInk: Color(0xFFA6EBC3),
+    longRest: Color(0xFF7DD3FC),
+    longRestSoft: Color(0xFF0F2C3E),
+    error: Color(0xFFFF6B78),
+    errorSoft: Color(0xFF341A1D),
+    errorLine: Color(0xFF55282D),
+    sageMid: Color(0xFF22A9C2),
+    onAccent: Color(0xFF04262D),
+    snackBg: Color(0xFFF2F2F3),
+    snackText: Color(0xFF0B0B0C),
+    shadow: Color(0x99000000),
+    helpFg: Color(0xFFFFB84D),
+    helpSoft: Color(0xFF35280B),
+    helpLine: Color(0xFF574214),
+    themeFg: Color(0xFFB79BFF),
+    themeSoft: Color(0xFF251D45),
+    themeLine: Color(0xFF3D3270),
+    taskFg: Color(0xFF38D0E8),
+    taskSoft: Color(0xFF0D2C33),
+    taskLine: Color(0xFF1B4E5B),
+    chatFg: Color(0xFF38D0E8),
+    chatSoft: Color(0xFF0D2C33),
+    chatLine: Color(0xFF1B4E5B),
+    brand: Color(0xFF111113),
   );
 
-  /// Paleta "Azul suave", oscura: azul pizarra con acentos claros desaturados.
-  static const blueDark = AppColors(
-    bg: Color(0xFF12181F),
-    surface: Color(0xFF1B232C),
-    ink: Color(0xFFE6ECF2),
-    muted: Color(0xFF98A6B5),
-    line: Color(0xFF2A343F),
-    track: Color(0xFF222B35),
-    ringTrack: Color(0xFF28323C),
-    disabled: Color(0xFF58636F),
-    study: Color(0xFF7FB0E0),
-    studySoft: Color(0xFF15283A),
-    rest: Color(0xFFE0912F),
-    restSoft: Color(0xFF33240E),
-    restInk: Color(0xFFF0B36A),
-    longRest: Color(0xFFA9A4EE),
-    longRestSoft: Color(0xFF201F40),
-    error: Color(0xFFE5786F),
-    errorSoft: Color(0xFF33201E),
-    errorLine: Color(0xFF4A2B28),
-    sageMid: Color(0xFF5A82A8),
-    onAccent: Color(0xFF0E1A26),
-    snackBg: Color(0xFFE6ECF2),
-    snackText: Color(0xFF12181F),
-    shadow: Color(0x8A000000),
-    brand: Color(0xFF1D3F63),
-    brandSoft: Color(0xFFC4D9EE),
-    brandText: Color(0xFFDDEBF7),
-    brandAccent: Color(0xFF9CC4EA),
+  /// Paleta "Vino" (spec 005): fondos rojo muy oscuro y acento rosa.
+  /// El error pasa a naranja para no confundirse con el acento rojo; los
+  /// descansos conservan verde y ámbar para seguir distinguiendo cada fase.
+  static const wine = AppColors(
+    bg: Color(0xFF1A0B0E),
+    surface: Color(0xFF281317),
+    ink: Color(0xFFF7EAEB),
+    muted: Color(0xFFCBA7AC),
+    line: Color(0xFF41202A),
+    track: Color(0xFF34191F),
+    ringTrack: Color(0xFF3D1E25),
+    disabled: Color(0xFF6F4A51),
+    study: Color(0xFFFF7A8A),
+    studySoft: Color(0xFF4A1A24),
+    rest: Color(0xFF7EE0A1),
+    restSoft: Color(0xFF173020),
+    restInk: Color(0xFFB7F0CB),
+    longRest: Color(0xFFF7C177),
+    longRestSoft: Color(0xFF3E2B12),
+    error: Color(0xFFFF9A5C),
+    errorSoft: Color(0xFF412313),
+    errorLine: Color(0xFF6B3A1F),
+    sageMid: Color(0xFFE2566B),
+    onAccent: Color(0xFF2A0910),
+    snackBg: Color(0xFFF7EAEB),
+    snackText: Color(0xFF1A0B0E),
+    shadow: Color(0x99000000),
+    helpFg: Color(0xFFFFC266),
+    helpSoft: Color(0xFF3E2A0E),
+    helpLine: Color(0xFF5E4218),
+    themeFg: Color(0xFFFFB3C1),
+    themeSoft: Color(0xFF47202D),
+    themeLine: Color(0xFF6C3044),
+    taskFg: Color(0xFFFF7A8A),
+    taskSoft: Color(0xFF4A1A24),
+    taskLine: Color(0xFF6E2A37),
+    chatFg: Color(0xFFFF7A8A),
+    chatSoft: Color(0xFF4A1A24),
+    chatLine: Color(0xFF6E2A37),
+    brand: Color(0xFF220E12),
   );
-
-  /// Paleta "Enfoque", clara: índigo de foco sobre neutros fríos.
-  ///
-  /// Cada modo del reloj tiene su propio tono (índigo, ámbar, verde azulado) y
-  /// los tres dan contraste AA con texto claro encima.
-  static const focusLight = AppColors(
-    bg: Color(0xFFF4F6FB),
-    surface: Color(0xFFFFFFFF),
-    ink: Color(0xFF1A2233),
-    muted: Color(0xFF5A6478),
-    line: Color(0xFFE0E5EF),
-    track: Color(0xFFEBEEF6),
-    ringTrack: Color(0xFFE4E8F1),
-    disabled: Color(0xFFC5CAD6),
-    study: Color(0xFF4361C9),
-    studySoft: Color(0xFFE4EAFA),
-    rest: Color(0xFFA8621A),
-    restSoft: Color(0xFFFBEEDC),
-    restInk: Color(0xFF8A4E10),
-    longRest: Color(0xFF23806F),
-    longRestSoft: Color(0xFFDDF0EB),
-    error: Color(0xFFB3372F),
-    errorSoft: Color(0xFFF9E7E4),
-    errorLine: Color(0xFFE8C6C1),
-    sageMid: Color(0xFF9DB0E8),
-    onAccent: Color(0xFFF4F6FB),
-    snackBg: Color(0xFF1A2233),
-    snackText: Color(0xFFF4F6FB),
-    shadow: Color(0x0F4361C9),
-    brand: Color(0xFF3347A8),
-    brandSoft: Color(0xFFD5DCF6),
-    brandText: Color(0xFFE9EDFA),
-    brandAccent: Color(0xFFAFC2FA),
-  );
-
-  /// Paleta "Enfoque", oscura: fondo azul noche, acentos claros desaturados.
-  static const focusDark = AppColors(
-    bg: Color(0xFF10141F),
-    surface: Color(0xFF181E2C),
-    ink: Color(0xFFE7EBF5),
-    muted: Color(0xFF98A2B8),
-    line: Color(0xFF272F42),
-    track: Color(0xFF1F2637),
-    ringTrack: Color(0xFF262E40),
-    disabled: Color(0xFF545D72),
-    study: Color(0xFF8FA8F5),
-    studySoft: Color(0xFF17203F),
-    rest: Color(0xFFE0912F),
-    restSoft: Color(0xFF33240E),
-    restInk: Color(0xFFF0B36A),
-    longRest: Color(0xFF5CC4B0),
-    longRestSoft: Color(0xFF10302B),
-    error: Color(0xFFE5786F),
-    errorSoft: Color(0xFF33201E),
-    errorLine: Color(0xFF4A2B28),
-    sageMid: Color(0xFF5B70B8),
-    onAccent: Color(0xFF0D1226),
-    snackBg: Color(0xFFE7EBF5),
-    snackText: Color(0xFF10141F),
-    shadow: Color(0x8A000000),
-    brand: Color(0xFF222E6B),
-    brandSoft: Color(0xFFC9D3F5),
-    brandText: Color(0xFFE0E6FA),
-    brandAccent: Color(0xFFA9BCFA),
-  );
-
-  /// Paleta activa (según [kPalette]) para el brillo dado.
-  static AppColors forBrightness(Brightness brightness) {
-    final dark = brightness == Brightness.dark;
-    return switch (kPalette) {
-      AppPalette.estudio => dark ? AppColors.dark : AppColors.light,
-      AppPalette.azul => dark ? AppColors.blueDark : AppColors.blueLight,
-      AppPalette.enfoque => dark ? AppColors.focusDark : AppColors.focusLight,
-    };
-  }
 
   /// Colores de la sala por modo de reloj. Para pintar el dial según la fase.
   Color modeColor(String mode) {
@@ -442,9 +396,18 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? snackText,
     Color? shadow,
     Color? brand,
-    Color? brandSoft,
-    Color? brandText,
-    Color? brandAccent,
+    Color? taskFg,
+    Color? taskSoft,
+    Color? taskLine,
+    Color? chatFg,
+    Color? chatSoft,
+    Color? chatLine,
+    Color? helpFg,
+    Color? helpSoft,
+    Color? helpLine,
+    Color? themeFg,
+    Color? themeSoft,
+    Color? themeLine,
   }) {
     return AppColors(
       bg: bg ?? this.bg,
@@ -471,9 +434,18 @@ class AppColors extends ThemeExtension<AppColors> {
       snackText: snackText ?? this.snackText,
       shadow: shadow ?? this.shadow,
       brand: brand ?? this.brand,
-      brandSoft: brandSoft ?? this.brandSoft,
-      brandText: brandText ?? this.brandText,
-      brandAccent: brandAccent ?? this.brandAccent,
+      taskFg: taskFg ?? this.taskFg,
+      taskSoft: taskSoft ?? this.taskSoft,
+      taskLine: taskLine ?? this.taskLine,
+      chatFg: chatFg ?? this.chatFg,
+      chatSoft: chatSoft ?? this.chatSoft,
+      chatLine: chatLine ?? this.chatLine,
+      helpFg: helpFg ?? this.helpFg,
+      helpSoft: helpSoft ?? this.helpSoft,
+      helpLine: helpLine ?? this.helpLine,
+      themeFg: themeFg ?? this.themeFg,
+      themeSoft: themeSoft ?? this.themeSoft,
+      themeLine: themeLine ?? this.themeLine,
     );
   }
 
@@ -506,9 +478,18 @@ class AppColors extends ThemeExtension<AppColors> {
       snackText: mix(snackText, other.snackText),
       shadow: mix(shadow, other.shadow),
       brand: mix(brand, other.brand),
-      brandSoft: mix(brandSoft, other.brandSoft),
-      brandText: mix(brandText, other.brandText),
-      brandAccent: mix(brandAccent, other.brandAccent),
+      taskFg: mix(taskFg, other.taskFg),
+      taskSoft: mix(taskSoft, other.taskSoft),
+      taskLine: mix(taskLine, other.taskLine),
+      chatFg: mix(chatFg, other.chatFg),
+      chatSoft: mix(chatSoft, other.chatSoft),
+      chatLine: mix(chatLine, other.chatLine),
+      helpFg: mix(helpFg, other.helpFg),
+      helpSoft: mix(helpSoft, other.helpSoft),
+      helpLine: mix(helpLine, other.helpLine),
+      themeFg: mix(themeFg, other.themeFg),
+      themeSoft: mix(themeSoft, other.themeSoft),
+      themeLine: mix(themeLine, other.themeLine),
     );
   }
 }
@@ -518,11 +499,11 @@ class AppColors extends ThemeExtension<AppColors> {
 /// Un `Theme.of(context)` por método `build` y se pasa el resultado a las
 /// propiedades: `[c.ink, c.muted]` en vez de repetir la búsqueda.
 extension AppColorsContext on BuildContext {
-  AppColors get colors => Theme.of(this).extension<AppColors>() ?? AppColors.forBrightness(Brightness.light);
+  AppColors get colors => Theme.of(this).extension<AppColors>() ?? AppColors.light;
 }
 
 
-const String kFontFamily = 'Recursive';
+const String kFontFamily = 'Nunito';
 
 const String kFontFamilyMono = 'Cascadia Code';
 
@@ -644,9 +625,38 @@ abstract final class AppType {
 // THEME
 // ═════════════════════════════════════════════════════════════
 
-ThemeData buildTheme([Brightness brightness = Brightness.light]) {
+/// Paletas elegibles en Configuración → Apariencia (spec 005).
+enum AppPalette {
+  auto('Automática', 'Blanca o negra según tu dispositivo'),
+  white('Blanca', 'Clara y limpia'),
+  black('Negra', 'Oscura, ideal de noche'),
+  wine('Vino', 'Rojos oscuros');
 
-  final c = AppColors.forBrightness(brightness);
+  const AppPalette(this.label, this.description);
+
+  final String label;
+  final String description;
+
+  /// Colores de la paleta (en automática, los de la claridad dada).
+  AppColors colors([Brightness brightness = Brightness.light]) => switch (this) {
+    AppPalette.white => AppColors.light,
+    AppPalette.black => AppColors.black,
+    AppPalette.wine => AppColors.wine,
+    AppPalette.auto => brightness == Brightness.dark ? AppColors.black : AppColors.light,
+  };
+}
+
+/// Tema de una paleta concreta.
+ThemeData buildPaletteTheme(AppPalette palette, [Brightness brightness = Brightness.light]) {
+  final c = palette.colors(brightness);
+  final b = identical(c, AppColors.light) ? Brightness.light : Brightness.dark;
+  return _buildTheme(b, c);
+}
+
+ThemeData buildTheme([Brightness brightness = Brightness.light]) =>
+    _buildTheme(brightness, brightness == Brightness.dark ? AppColors.dark : AppColors.light);
+
+ThemeData _buildTheme(Brightness brightness, AppColors c) {
 
   final ColorScheme colorScheme = ColorScheme(
     brightness: brightness,
@@ -726,6 +736,22 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
     extensions: [c],
 
     scaffoldBackgroundColor: c.bg,
+
+    // Transiciones suaves entre pantallas en todas las plataformas.
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+      },
+    ),
+
+    // Feedback al tocar: onda suave del color primario.
+    splashFactory: InkSparkle.splashFactory,
+    splashColor: c.studySoft,
+    highlightColor: Colors.transparent,
 
     fontFamily: kFontFamily,
 
@@ -821,7 +847,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
 
       style: ElevatedButton.styleFrom(
 
-        // Verde azulado = acción principal.
+        // Violeta = acción principal.
         backgroundColor: c.study,
 
         // Texto de alto contraste sobre ese verde.
@@ -832,12 +858,10 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
 
         minimumSize: const Size.fromHeight(56),
 
-        // Sin sombra para mantener la interfaz tranquila.
         elevation: 0,
+        shadowColor: c.shadow,
 
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
+        shape: const StadiumBorder(),
 
         padding: const EdgeInsets.symmetric(
           horizontal: 24,
@@ -870,9 +894,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
 
         minimumSize: const Size.fromHeight(56),
 
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
+        shape: const StadiumBorder(),
 
         padding: const EdgeInsets.symmetric(
           horizontal: 24,
@@ -942,7 +964,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       // ─────────────────────────────────────────────────────
 
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         borderSide: BorderSide.none,
       ),
 
@@ -952,7 +974,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       // ─────────────────────────────────────────────────────
 
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         borderSide: BorderSide.none,
       ),
 
@@ -962,7 +984,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       // ─────────────────────────────────────────────────────
 
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
 
         borderSide: BorderSide(
           color: c.study,
@@ -976,7 +998,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       // ─────────────────────────────────────────────────────
 
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
 
         borderSide: BorderSide(
           color: c.errorLine,
@@ -986,7 +1008,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
 
 
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
 
         borderSide: BorderSide(
           color: c.error,
@@ -1011,7 +1033,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       ),
 
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(28),
       ),
     ),
 
@@ -1032,9 +1054,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
         fontWeight: AppType.weightMedium,
       ),
 
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: const StadiumBorder(),
     ),
 
 
@@ -1052,7 +1072,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
 
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(
-          Radius.circular(16),
+          Radius.circular(20),
         ),
       ),
     ),
@@ -1067,7 +1087,7 @@ ThemeData buildTheme([Brightness brightness = Brightness.light]) {
       backgroundColor: c.bg,
 
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(28),
       ),
     ),
 

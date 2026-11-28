@@ -1,8 +1,8 @@
 import type { Server, Socket } from 'socket.io';
-import { MessageModel } from '../models/Message.js';
 import { RoomModel } from '../models/Room.js';
 import { isValidAvatarSeed, pickAvatarSeed } from '../config/avatarSeeds.js';
 import { cleanupPomodoroSession } from './pomodoroHandler.js';
+import { addMember } from '../services/roomLifecycle.js';
 
 export interface RoomUser {
   id: string;
@@ -24,18 +24,22 @@ interface JoinRoomPayload {
 
 interface SetAvatarPayload {
   roomId: string;
-  userId: string;
+  /** Ignorado: se usa la identidad del token. */
+  userId?: string;
   avatarSeed: string;
 }
 
 interface LeaveRoomPayload {
   roomId: string;
-  userId: string;
+  /** Ignorado: se usa la identidad del token. */
+  userId?: string;
 }
 
 interface KickUserPayload {
   roomId: string;
-  hostId: string;
+  /** Ignorado: el host es quien presenta el token. */
+  hostId?: string;
+  /** Usuario a expulsar. */
   userId: string;
 }
 
@@ -84,6 +88,22 @@ function sendUsersUpdate(io: Server, roomId: string): void {
   io.to(roomId).emit('room_users_update', users);
 }
 
+/** true si alguien sigue en la sala (o dentro del periodo de gracia). */
+export function isRoomActive(roomId: string): boolean {
+  return (usersByRoom.get(roomId)?.size ?? 0) > 0;
+}
+
+/** Saca a todos de una sala borrada por su dueño. */
+export function closeRoom(io: Server, roomId: string): void {
+  io.to(roomId).emit('room_deleted', { roomId });
+  io.in(roomId).socketsLeave(roomId);
+  for (const userId of usersByRoom.get(roomId)?.keys() ?? []) {
+    cancelPendingRemoval(roomId, userId);
+  }
+  usersByRoom.delete(roomId);
+  cleanupPomodoroSession(roomId);
+}
+
 export function getRoomUserName(
   roomId: string,
   userId: string,
@@ -122,17 +142,23 @@ function markUserDisconnected(io: Server, socket: Socket): void {
 async function handleRoomAfterLeave(io: Server, roomId: string): Promise<void> {
   const users = usersByRoom.get(roomId);
   if (!users || users.size === 0) {
+    // La sala ya no se borra al quedar vacía (spec 001, Fase C): las de cuenta
+    // son persistentes y las de invitado caducan tras 7 días sin actividad.
     usersByRoom.delete(roomId);
-    await RoomModel.deleteOne({ roomId });
-    await MessageModel.deleteMany({ roomId });
     cleanupPomodoroSession(roomId);
-    console.log(`[rooms] Sala ${roomId} eliminada por quedar vacía`);
+    console.log(`[rooms] Sala ${roomId} vacía; se conserva`);
     return;
   }
 
   // Determinar si el host que acaba de salir era el dueño actual.
   const room = await RoomModel.findOne({ roomId }).lean();
   if (!room) return;
+
+  // En salas persistentes el dueño es la cuenta que la creó: no se transfiere.
+  if (room.persistent) {
+    sendUsersUpdate(io, roomId);
+    return;
+  }
 
   const hostStillPresent = Array.from(users.values()).some(
     (u) => u.id === room.hostId,
@@ -164,7 +190,11 @@ async function handleRoomAfterLeave(io: Server, roomId: string): Promise<void> {
 
 export function registerRoomHandler(io: Server, socket: Socket): void {
   socket.on('join_room', async (payload: JoinRoomPayload) => {
-    const { roomId, user } = payload;
+    const { roomId } = payload ?? {};
+    // El id siempre sale del token verificado, nunca del payload (spec 001).
+    const user = payload?.user
+      ? { ...payload.user, id: socket.data.userId as string }
+      : undefined;
 
     if (!roomId || !user?.id || !user?.name) {
       return;
@@ -213,14 +243,19 @@ export function registerRoomHandler(io: Server, socket: Socket): void {
     });
     usersByRoom.set(roomId, roomUsers);
 
+    void addMember(roomId, user.id).catch((error) => {
+      console.error('[rooms] Error guardando miembro:', error);
+    });
+
     console.log(`[rooms] ${user.name} se unió a la sala ${roomId}`);
     sendUsersUpdate(io, roomId);
   });
 
   socket.on('set_avatar', (payload: SetAvatarPayload) => {
-    const { roomId, userId, avatarSeed } = payload ?? {};
+    const { roomId, avatarSeed } = payload ?? {};
+    const userId = socket.data.userId as string;
 
-    if (!roomId || !userId || !isValidAvatarSeed(avatarSeed)) {
+    if (!roomId || !isValidAvatarSeed(avatarSeed)) {
       return;
     }
 
@@ -242,10 +277,24 @@ export function registerRoomHandler(io: Server, socket: Socket): void {
     sendUsersUpdate(io, roomId);
   });
 
-  socket.on('leave_room', (payload: LeaveRoomPayload) => {
-    const { roomId, userId } = payload;
+  // Cambiar el nombre visible dentro de la sala (spec 004/005). Mismas reglas
+  // que al entrar: 1 a MAX_USER_NAME_LENGTH caracteres.
+  socket.on('set_name', (payload: { roomId?: string; name?: unknown }) => {
+    const roomId = payload?.roomId;
+    const name = typeof payload?.name === 'string' ? payload.name.trim() : '';
+    if (!roomId || name === '' || name.length > MAX_USER_NAME_LENGTH) return;
 
-    if (!roomId || !userId) {
+    const user = usersByRoom.get(roomId)?.get(socket.data.userId as string);
+    if (!user || user.name === name) return;
+    user.name = name;
+    sendUsersUpdate(io, roomId);
+  });
+
+  socket.on('leave_room', (payload: LeaveRoomPayload) => {
+    const { roomId } = payload ?? {};
+    const userId = socket.data.userId as string;
+
+    if (!roomId) {
       return;
     }
 
@@ -264,9 +313,10 @@ export function registerRoomHandler(io: Server, socket: Socket): void {
   });
 
   socket.on('kick_user', async (payload: KickUserPayload) => {
-    const { roomId, hostId, userId } = payload;
+    const { roomId, userId } = payload ?? {};
+    const hostId = socket.data.userId as string;
 
-    if (!roomId || !hostId || !userId || hostId === userId) {
+    if (!roomId || !userId || hostId === userId) {
       return;
     }
 
