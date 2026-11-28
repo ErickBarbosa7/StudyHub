@@ -9,7 +9,6 @@ import '../../data/models/message_model.dart';
 import '../../logic/chat_provider.dart';
 import '../../logic/room_provider.dart';
 import '../room/room_widgets.dart';
-import 'avatar_picker.dart';
 import 'chat/link_preview_card.dart';
 import 'chat/linkified_text.dart';
 import 'chat/message_actions.dart';
@@ -242,7 +241,6 @@ class _ChatBoxState extends ConsumerState<ChatBox> {
                   isLast: index == messages.length - 1,
                 ),
                 onReact: (emoji) => _react(message, emoji),
-                onTapOwnAvatar: () => showAvatarPicker(context),
               );
             },
           );
@@ -430,7 +428,6 @@ class _MessageItem extends StatelessWidget {
     required this.pickerOpen,
     required this.onTapBubble,
     required this.onReact,
-    required this.onTapOwnAvatar,
     required this.onReply,
     this.onTapQuote,
     this.highlighted = false,
@@ -448,7 +445,6 @@ class _MessageItem extends StatelessWidget {
   final bool pickerOpen;
   final VoidCallback onTapBubble;
   final ValueChanged<String> onReact;
-  final VoidCallback onTapOwnAvatar;
 
   List<MessageAction> _actions(BuildContext context) => [
         MessageAction(
@@ -494,7 +490,7 @@ class _MessageItem extends StatelessWidget {
             name: message.senderName,
             seed: avatarSeed,
             index: avatarIndex,
-            onTap: isOwn ? onTapOwnAvatar : null,
+            onTap: null,
           )
         : null;
 

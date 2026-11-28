@@ -38,10 +38,10 @@ class Room {
         if (expireAt != null) 'expireAt': expireAt!.toIso8601String(),
       };
 
-  Room copyWith({String? hostId}) {
+  Room copyWith({String? hostId, String? name}) {
     return Room(
       roomId: roomId,
-      name: name,
+      name: name ?? this.name,
       hostId: hostId ?? this.hostId,
       persistent: persistent,
       expireAt: expireAt,

@@ -99,6 +99,42 @@ function toRoomJson(room: Room) {
   };
 }
 
+/**
+ * PATCH /api/rooms/:roomId — solo el dueño. Por ahora cambia el nombre
+ * (spec 004/005); avisa a la sala con `room_updated`.
+ */
+export async function updateRoom(req: Request, res: Response): Promise<void> {
+  const { roomId } = req.params;
+  const { name } = (req.body ?? {}) as { name?: unknown };
+  if (
+    typeof name !== 'string' ||
+    name.trim() === '' ||
+    name.trim().length > MAX_ROOM_NAME_LENGTH
+  ) {
+    res.status(400).json({
+      error: `El nombre de la sala debe tener entre 1 y ${MAX_ROOM_NAME_LENGTH} caracteres`,
+    });
+    return;
+  }
+  const room = typeof roomId === 'string' ? await RoomModel.findOne({ roomId }) : null;
+  if (!room) {
+    res.status(404).json({ error: 'No se encontró la sala' });
+    return;
+  }
+  if (room.hostId !== req.auth!.userId) {
+    res.status(403).json({ error: 'Solo el dueño puede cambiar la sala' });
+    return;
+  }
+
+  room.name = name.trim();
+  await room.save();
+  (req.app.get('io') as Server).to(room.roomId).emit('room_updated', {
+    roomId: room.roomId,
+    name: room.name,
+  });
+  res.json(toRoomJson(room));
+}
+
 /** DELETE /api/rooms/:roomId — solo el dueño. Saca a quien esté dentro. */
 export async function deleteRoom(req: Request, res: Response): Promise<void> {
   const { roomId } = req.params;

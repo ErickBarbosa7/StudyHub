@@ -62,8 +62,19 @@ Fase A
 - [x] Encabezado en tres zonas con fallback para anchos menores.
 - [x] Quitar Configuración fuera de la sala y el botón de tema del encabezado.
 
+Fase B — Menos saturación, móvil primero (pedida por Erick el 2026-11-28)
+- [x] Tema (modo oscuro) **solo en Configuración**: se quita del inicio, de crear/unirse y de la hoja de miembros.
+- [x] Avatar solo desde Configuración: tocar tu avatar en el chat o en la lista de miembros ya no abre el selector.
+- [x] Configuración por secciones en tarjetas: **Tu perfil** (avatar, nombre, cuenta), **Spotify** (conectar / cerrar sesión), **Sala** (estado, renombrar, guardar), **Sonidos**, **Apariencia**.
+- [x] Acciones como filas de lista (icono, texto, flecha; 48 px de alto) en lugar de botones a todo el ancho.
+- [x] En pantallas angostas los selectores de sonido bajan a su propia línea.
+- [x] Encabezado móvil: salir · nombre y código · (carátula de Spotify solo si suena algo) · chat · personas · Configuración. La hoja de miembros queda solo con invitación y personas.
+- [x] Se quita "Sala de estudio" bajo el nombre: las salas sirven para cualquier tipo de organización.
+- [x] El dueño puede **renombrar la sala** desde Configuración → Sala (`PATCH /api/rooms/:roomId`, evento `room_updated`).
+- [x] Cambiar tu nombre dentro de la sala (evento `set_name`).
+
 Fases siguientes
-- [ ] Definir con Erick qué más se rediseña (Pomodoro, tareas, chat, inicio).
+- [ ] Definir con Erick qué más se rediseña (Pomodoro, tareas, chat, inicio). Pendiente también revisar los textos que hablan solo de "estudiar" (lema del inicio, tutorial).
 
 ## 7. Preguntas abiertas
 
@@ -72,3 +83,4 @@ Fases siguientes
 ## 8. Registro de cambios
 
 - 2026-11-28: creación; Fase A implementada.
+- 2026-11-28: Fase B implementada. Fuera de la sala ya no hay botón de tema: la app usa el último tema elegido (o el del sistema).

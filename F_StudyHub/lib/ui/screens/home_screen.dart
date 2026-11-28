@@ -14,7 +14,6 @@ import '../../logic/socket_provider.dart';
 import '../../ui/widgets/connection_banner.dart';
 import '../../ui/widgets/landing_hero.dart';
 import '../../ui/widgets/mascot/onboarding_tour.dart';
-import '../../ui/widgets/theme_toggle.dart';
 import 'create_room_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -98,8 +97,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 children: [
                                   // Cuenta opcional (spec 001): no estorba al invitado.
                                   AccountButton(showLabel: width >= 380),
-                                  const SizedBox(width: 8),
-                                  const ThemeTogglePillButton(),
+
                                   const SizedBox(width: 4),
                                   IconButton(
                                     onPressed: _showHowItWorks,

@@ -124,8 +124,8 @@ Fase A — Sonidos (solo frontend)
 - [x] Hoja de Configuración con sección Sonidos y engranaje en sala e inicio.
 
 Fase B — Perfil
-- [ ] Cambiar nombre dentro de la sala (`set_name`).
-- [ ] Agrupar avatar y tema en Configuración.
+- [x] Cambiar nombre dentro de la sala (`set_name`).
+- [x] Agrupar avatar y tema en Configuración (ver spec 005, Fase B).
 - [ ] Notificaciones del navegador al terminar fase.
 
 Fase C — Sala y sincronización
@@ -147,3 +147,4 @@ Resueltas (2026-11-28):
 - 2026-11-28: creación.
 - 2026-11-28: aprobado. Decisiones de la sección 9; carpetas de sonidos creadas.
 - 2026-11-28: Fase A implementada. Las preferencias de sonido viven en `SoundNotifier` (`sound_service.dart`: volumen, sonido por evento, sonido del chat) en lugar de un `settings_provider` aparte; el provider general llegará con perfil y sala. La hoja (`lib/ui/settings/settings_sheet.dart`) también agrupa el tema. Engranaje en el inicio, en la pantalla de crear/unirse y en el encabezado de la sala (en celular, dentro de la hoja de miembros). La vista previa suena aunque el sonido esté silenciado. Los reproductores de audio se crean al primer sonido.
+- 2026-11-28: adelantado de la Fase C el renombrado de la sala (`PATCH /api/rooms/:roomId` con `name`, solo dueño, evento `room_updated`), pedido junto al rediseño. Las duraciones de la sala siguen pendientes.

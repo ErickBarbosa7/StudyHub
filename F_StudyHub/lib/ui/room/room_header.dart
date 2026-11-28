@@ -9,11 +9,10 @@ import '../../core/theme.dart';
 import '../../data/models/user_model.dart';
 import '../../logic/chat_provider.dart';
 import '../../logic/room_provider.dart';
-import '../widgets/avatar_picker.dart';
 import '../widgets/qr_display.dart';
-import '../widgets/theme_toggle.dart';
 import 'room_widgets.dart';
 import 'spotify_now_playing.dart';
+import '../../logic/spotify_provider.dart';
 
 void _copyCode(BuildContext context, String roomId) {
   Clipboard.setData(ClipboardData(text: roomId));
@@ -84,6 +83,8 @@ class RoomHeader extends ConsumerWidget {
         showRoomMembersSheet(context, onKick: onKick, layout: layout);
 
     if (layout == RoomLayout.phone) {
+      final bool narrow = MediaQuery.sizeOf(context).width < 360;
+      final double gap = narrow ? 6 : 8;
       return SizedBox(
         height: 64,
         child: Padding(
@@ -98,7 +99,7 @@ class RoomHeader extends ConsumerWidget {
                 background: c.errorSoft,
                 onPressed: onLeave,
               ),
-              const SizedBox(width: 4),
+              SizedBox(width: narrow ? 2 : 4),
               Expanded(
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -128,26 +129,30 @@ class RoomHeader extends ConsumerWidget {
                                 color: c.muted,
                                 fontSize: AppType.sizeCaption,
                                 fontWeight: AppType.weightSemiBold,
-                                letterSpacing: 1.4,
+                                letterSpacing: narrow ? 1.0 : 1.4,
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            Icon(AppIcons.copy, size: 13, color: c.muted),
+                            // En pantallas muy angostas se omite el icono: el
+                            // código sigue copiándose al tocarlo.
+                            if (!narrow) ...[
+                              const SizedBox(width: 6),
+                              Icon(AppIcons.copy, size: 13, color: c.muted),
+                            ],
                           ],
                         ),
                     ],
                   ),
                 ),
               ),
-              // Solo si sobra ancho; en celulares muy angostos vive en la hoja
-              // de miembros para no dejar ilegible el nombre de la sala.
-              if (MediaQuery.sizeOf(context).width >= 360) ...[
-                const SpotifyNowPlaying(compact: true),
-                const SizedBox(width: 8),
-              ],
+              // Móvil (spec 005): solo lo esencial. Spotify aparece como
+              // carátula únicamente cuando algo suena; conectarlo y todo lo
+              // personal está en Configuración.
+              const _PhoneNowPlaying(),
               chatToggle,
-              const SizedBox(width: 8),
+              SizedBox(width: gap),
               _PeopleButton(count: users.length, onPressed: openMembers),
+              SizedBox(width: gap),
+              const SettingsButton(),
             ],
           ),
         ),
@@ -185,16 +190,6 @@ class RoomHeader extends ConsumerWidget {
                   letterSpacing: -0.2,
                 ),
               ),
-              if (wide)
-                Text(
-                  'Sala de estudio',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: c.muted,
-                    fontSize: AppType.sizeLabel,
-                  ),
-                ),
             ],
           ),
         ),
@@ -590,39 +585,26 @@ class _MembersSheet extends ConsumerWidget {
                       room?.hostId != users[i].id &&
                       roomState.localUser?.id != users[i].id,
                   onKick: () => onKick(users[i]),
-                  onPickAvatar: roomState.localUser?.id == users[i].id
-                      ? () => showAvatarPicker(context)
-                      : null,
                 ),
-              // En celular la barra del header no cabe un cuarto botón sin dejar el
-              // nombre de la sala ilegible, así que el cambio de tema vive aquí.
-              if (layout == RoomLayout.phone) ...[
-                const SizedBox(height: 18),
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: SpotifyNowPlaying(),
-                ),
-                const SizedBox(height: 12),
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: TemporaryRoomChip(),
-                ),
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => showSettingsSheet(context),
-                    icon: const Icon(AppIcons.settings, size: 18),
-                    label: const Text('Configuración'),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const ThemeToggleRow(),
-              ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Carátula de Spotify en el encabezado móvil, solo mientras suena algo.
+class _PhoneNowPlaying extends ConsumerWidget {
+  const _PhoneNowPlaying();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final playing = ref.watch(spotifyProvider.select((s) => s.nowPlaying != null));
+    if (!playing || MediaQuery.sizeOf(context).width < 360) return const SizedBox.shrink();
+    return const Padding(
+      padding: EdgeInsets.only(right: 8),
+      child: SpotifyNowPlaying(compact: true),
     );
   }
 }
@@ -635,7 +617,6 @@ class _MemberRow extends StatelessWidget {
     required this.isMe,
     required this.canKick,
     required this.onKick,
-    this.onPickAvatar,
   });
 
   final User user;
@@ -647,7 +628,6 @@ class _MemberRow extends StatelessWidget {
 
   /// Solo la fila propia: abrir el selector de macetas. No se añade nada visible
   /// a la hoja para no recargarla; se toca la propia fila.
-  final VoidCallback? onPickAvatar;
 
   @override
   Widget build(BuildContext context) {
@@ -700,21 +680,6 @@ class _MemberRow extends StatelessWidget {
       ),
     );
 
-    final onPickAvatar = this.onPickAvatar;
-    if (onPickAvatar == null) return row;
-
-    return Semantics(
-      button: true,
-      label: 'Cambiar tu avatar',
-      excludeSemantics: true,
-      child: Tooltip(
-        message: 'Cambiar tu avatar',
-        child: InkWell(
-          onTap: onPickAvatar,
-          borderRadius: BorderRadius.circular(16),
-          child: row,
-        ),
-      ),
-    );
+    return row;
   }
 }

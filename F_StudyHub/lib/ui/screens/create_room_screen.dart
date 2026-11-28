@@ -25,7 +25,6 @@ import '../widgets/landing_hero.dart';
 import '../widgets/mascot/onboarding_tour.dart';
 import '../widgets/pomodoro_finished_overlay.dart';
 import '../widgets/qr_scanner.dart';
-import '../widgets/theme_toggle.dart';
 
 enum _FormMode { create, join }
 
@@ -504,7 +503,6 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
               ),
             ),
-            const ThemeToggleIconButton(),
             const SizedBox(width: 16),
           ],
         ),
@@ -577,8 +575,6 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
                           foregroundColor: c.muted,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      const ThemeToggleIconButton(),
                     ],
                   ),
                 ),
@@ -894,7 +890,7 @@ class _CreateRoomScreenState extends ConsumerState<CreateRoomScreen> {
           child: Text(
             isCreate
                 ? 'Genera un código único que podrás compartir para invitar a tu equipo.'
-                : 'Ingresa el código que te compartió tu compañero para entrar a su sala de estudio.',
+                : 'Ingresa el código que te compartió tu compañero para entrar a su sala.',
             style: AppType.secondaryItalic(context: context,
               size: AppType.sizeCaption,
               color: c.muted,

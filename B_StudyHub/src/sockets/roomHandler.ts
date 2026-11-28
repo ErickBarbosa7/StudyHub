@@ -277,6 +277,19 @@ export function registerRoomHandler(io: Server, socket: Socket): void {
     sendUsersUpdate(io, roomId);
   });
 
+  // Cambiar el nombre visible dentro de la sala (spec 004/005). Mismas reglas
+  // que al entrar: 1 a MAX_USER_NAME_LENGTH caracteres.
+  socket.on('set_name', (payload: { roomId?: string; name?: unknown }) => {
+    const roomId = payload?.roomId;
+    const name = typeof payload?.name === 'string' ? payload.name.trim() : '';
+    if (!roomId || name === '' || name.length > MAX_USER_NAME_LENGTH) return;
+
+    const user = usersByRoom.get(roomId)?.get(socket.data.userId as string);
+    if (!user || user.name === name) return;
+    user.name = name;
+    sendUsersUpdate(io, roomId);
+  });
+
   socket.on('leave_room', (payload: LeaveRoomPayload) => {
     const { roomId } = payload ?? {};
     const userId = socket.data.userId as string;

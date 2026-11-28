@@ -62,6 +62,25 @@ class ApiService {
         .toList();
   }
 
+  /// Renombra una sala propia (solo dueño).
+  Future<Room> renameRoom(String roomId, String name) async {
+    final response = await http
+        .patch(
+          Uri.parse('$kApiBaseUrl/api/rooms/${Uri.encodeComponent(roomId)}'),
+          headers: await _authHeaders(),
+          body: jsonEncode({'name': name}),
+        )
+        .timeout(_requestTimeout);
+    if (response.statusCode != 200) {
+      String message = 'No se pudo cambiar el nombre';
+      try {
+        message = (jsonDecode(response.body) as Map<String, dynamic>)['error'] as String? ?? message;
+      } catch (_) {}
+      throw Exception(message);
+    }
+    return Room.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  }
+
   /// Borra una sala propia. Quien esté dentro sale de ella.
   Future<void> deleteRoom(String roomId) async {
     final response = await http
