@@ -4,4 +4,6 @@ const String kSpotifyClientId = String.fromEnvironment(
   'SPOTIFY_CLIENT_ID',
   defaultValue: 'ca0f271ff5ed45e5a18fcff96aa22aab',
 );
+/// Client ID web de Google (spec 008). No es secreto; vacío = sin botón de Google.
+const String kGoogleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');
 const String kSocketUrl = String.fromEnvironment('SOCKET_URL', defaultValue: 'http://localhost:4000');

@@ -24,4 +24,4 @@ echo "[netlify] PUB_CACHE: $PUB_CACHE"
 
 flutter --version
 
-flutter build web --dart-define=API_URL=https://studyhub-rl5b.onrender.com --dart-define=SOCKET_URL=https://studyhub-rl5b.onrender.com --dart-define=SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID:-ca0f271ff5ed45e5a18fcff96aa22aab}
+flutter build web --dart-define=API_URL=https://studyhub-rl5b.onrender.com --dart-define=SOCKET_URL=https://studyhub-rl5b.onrender.com --dart-define=SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID:-ca0f271ff5ed45e5a18fcff96aa22aab} --dart-define=GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-984617679560-u7e7pu51uhpgen2e69khr812fh3i5fsq.apps.googleusercontent.com}

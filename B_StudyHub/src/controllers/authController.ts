@@ -12,6 +12,7 @@ import {
   type UserKind,
 } from '../auth/tokens.js';
 import { getDummyHash, hashPassword, verifyPassword } from '../auth/password.js';
+import { verifyGoogleIdToken } from '../auth/google.js';
 import { persistOwnedRooms } from '../services/roomLifecycle.js';
 
 const MAX_DISPLAY_NAME_LENGTH = 15;
@@ -31,6 +32,7 @@ const loginSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
+const googleSchema = z.object({ idToken: z.string().min(1).max(4096) });
 const refreshSchema = z.object({ refreshToken: z.string().min(1).max(200) });
 const mergeSchema = z.object({ mergeToken: z.string().min(1).max(2000) });
 
@@ -166,6 +168,7 @@ export async function login(req: Request, res: Response): Promise<void> {
   const { email, password } = parsed.data;
 
   const user = await UserModel.findOne({ email, kind: 'account' });
+  // Cuenta solo de Google: se compara con el hash falso para no revelar nada.
   const ok = await verifyPassword(password, user?.passwordHash ?? (await getDummyHash()));
   if (!user || !ok) {
     res.status(401).json({ error: INVALID_CREDENTIALS });
@@ -175,17 +178,66 @@ export async function login(req: Request, res: Response): Promise<void> {
   user.lastSeenAt = new Date();
   await user.save();
   const publicUser = toPublicUser(user);
+  await sendSession(res, publicUser, 200, await mergeOffer(req, publicUser.id));
+}
 
-  const extra: Record<string, unknown> = {};
-  if (req.auth?.kind === 'guest' && req.auth.userId !== publicUser.id) {
-    const guestRooms = await RoomModel.countDocuments({ hostId: req.auth.userId });
-    if (guestRooms > 0) {
-      extra.guestRooms = guestRooms;
-      extra.mergeToken = signMergeToken(publicUser.id, req.auth.userId);
-    }
+/** Si el invitado que inicia sesión tiene salas, ofrece pasarlas a la cuenta. */
+async function mergeOffer(req: Request, accountId: string): Promise<Record<string, unknown>> {
+  if (req.auth?.kind !== 'guest' || req.auth.userId === accountId) return {};
+  const guestRooms = await RoomModel.countDocuments({ hostId: req.auth.userId });
+  if (guestRooms === 0) return {};
+  return { guestRooms, mergeToken: signMergeToken(accountId, req.auth.userId) };
+}
+
+/**
+ * POST /api/auth/google — inicia sesión o crea cuenta con un ID token de
+ * Google (spec 008). Orden de búsqueda: `googleSub`, luego email verificado
+ * (vincula la cuenta existente). Si no existe, convierte al invitado actual
+ * (como `register`) o crea una cuenta nueva.
+ */
+export async function googleLogin(req: Request, res: Response): Promise<void> {
+  const parsed = googleSchema.safeParse(req.body ?? {});
+  const identity = parsed.success ? await verifyGoogleIdToken(parsed.data.idToken) : null;
+  if (!identity) {
+    res.status(401).json({ error: 'No se pudo verificar tu cuenta de Google' });
+    return;
   }
+  const { sub, email, name } = identity;
+  const now = new Date();
 
-  await sendSession(res, publicUser, 200, extra);
+  try {
+    const existing =
+      (await UserModel.findOneAndUpdate({ googleSub: sub }, { lastSeenAt: now }, { new: true })) ??
+      (await UserModel.findOneAndUpdate(
+        { email, kind: 'account' },
+        { googleSub: sub, lastSeenAt: now },
+        { new: true },
+      ));
+    if (existing) {
+      const publicUser = toPublicUser(existing);
+      await sendSession(res, publicUser, 200, await mergeOffer(req, publicUser.id));
+      return;
+    }
+
+    const displayName =
+      (name ?? email.split('@')[0] ?? '').trim().slice(0, MAX_DISPLAY_NAME_LENGTH) || 'Estudiante';
+    const fields = { kind: 'account' as const, email, googleSub: sub, displayName, lastSeenAt: now };
+    let user = null;
+    if (req.auth?.kind === 'guest') {
+      user = await UserModel.findOneAndUpdate({ _id: req.auth.userId, kind: 'guest' }, fields, {
+        new: true,
+      });
+    }
+    user ??= await UserModel.create(fields);
+    const savedRooms = await persistOwnedRooms(user._id.toString());
+    await sendSession(res, toPublicUser(user), 201, { savedRooms });
+  } catch (error) {
+    if ((error as { code?: number }).code === 11000) {
+      res.status(409).json({ error: 'Inténtalo de nuevo.' });
+      return;
+    }
+    throw error;
+  }
 }
 
 /** POST /api/auth/merge-guest — pasa a la cuenta las salas del invitado anterior. */

@@ -7,6 +7,8 @@ export const UserSchema = new Schema(
     kind: { type: String, enum: ['guest', 'account'], required: true },
     email: { type: String, lowercase: true, trim: true },
     passwordHash: { type: String },
+    // `sub` de Google (spec 008). Las cuentas solo de Google no tienen contraseña.
+    googleSub: { type: String },
     displayName: { type: String, trim: true },
     lastSeenAt: { type: Date, required: true, default: Date.now },
   },
@@ -20,6 +22,11 @@ export const UserSchema = new Schema(
 UserSchema.index(
   { email: 1 },
   { unique: true, partialFilterExpression: { email: { $type: 'string' } } },
+);
+
+UserSchema.index(
+  { googleSub: 1 },
+  { unique: true, partialFilterExpression: { googleSub: { $type: 'string' } } },
 );
 
 export type User = InferSchemaType<typeof UserSchema>;
