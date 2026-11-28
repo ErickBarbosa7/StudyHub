@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import {
   createGuest,
+  googleLogin,
   login,
   logout,
   me,
@@ -39,6 +40,7 @@ authRoutes.post('/guest', createLimiter, createGuest);
 authRoutes.post('/refresh', refresh);
 authRoutes.post('/register', createLimiter, optionalAuth, register);
 authRoutes.post('/login', loginLimiter, optionalAuth, login);
+authRoutes.post('/google', loginLimiter, optionalAuth, googleLogin);
 authRoutes.post('/logout', logout);
 authRoutes.post('/merge-guest', requireAuth, mergeGuest);
 

@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../data/services/auth_service.dart';
 import '../../logic/auth_provider.dart';
 import 'custom_snackbar.dart';
+import 'google_sign_in_button.dart';
 
 const int _kMaxDisplayNameLength = 15;
 
@@ -89,20 +90,43 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
         email: _email.text.trim(),
         password: _password.text,
       );
-      if (!mounted) return;
-      final navigator = Navigator.of(context);
-      final rootContext = navigator.context;
-      navigator.pop();
-      _notify(rootContext, 'Sesión iniciada', AppIcons.userCheck);
-      final mergeToken = result.mergeToken;
-      if (mergeToken != null && result.guestRooms > 0 && rootContext.mounted) {
-        await _askMerge(rootContext, ref, result.guestRooms, mergeToken);
-      }
+      await _afterLogin(result);
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
       if (mounted)
         setState(() => _error = 'Algo salió mal. Inténtalo de nuevo.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// Cierra el diálogo y, si el invitado tenía salas, ofrece pasarlas.
+  Future<void> _afterLogin(LoginResult result) async {
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    final rootContext = navigator.context;
+    navigator.pop();
+    _notify(rootContext, 'Sesión iniciada', AppIcons.userCheck);
+    final mergeToken = result.mergeToken;
+    if (mergeToken != null && result.guestRooms > 0 && rootContext.mounted) {
+      await _askMerge(rootContext, ref, result.guestRooms, mergeToken);
+    }
+  }
+
+  /// Spec 008: el backend verifica el ID token y entra o crea la cuenta.
+  Future<void> _googleSignIn(String idToken) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _afterLogin(await ref.read(authProvider.notifier).loginWithGoogle(idToken));
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Algo salió mal. Inténtalo de nuevo.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -237,6 +261,26 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
                           : Text(_isRegister ? 'Crear cuenta' : 'Entrar'),
                     ),
                   ),
+                  if (GoogleSignInButton.isAvailable) ...[
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(child: Divider(color: c.line)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text('o', style: TextStyle(color: c.muted)),
+                        ),
+                        Expanded(child: Divider(color: c.line)),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    GoogleSignInButton(
+                      onIdToken: _googleSignIn,
+                      onError: (m) {
+                        if (mounted) setState(() => _error = m);
+                      },
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   if (widget.allowLogin)
                     TextButton(
