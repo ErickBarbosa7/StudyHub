@@ -1,6 +1,6 @@
 # 003 — Mejoras del chat: vista previa de enlaces, copiar y responder
 
-- **Estado:** Aprobado
+- **Estado:** Implementado
 - **Fecha:** 2026-11-28
 - **Autor:** Erick Barbosa
 - **Relacionado:** `specs/001-cuentas-opcionales-y-salas-persistentes.md` (identidad del emisor), `specs/002-integracion-spotify.md`
@@ -118,40 +118,40 @@ Los mensajes antiguos no tienen estos campos y se siguen viendo igual.
 
 ## 7. Criterios de aceptación
 
-- [ ] Un enlace en un mensaje se ve subrayado y abre al tocarlo.
-- [ ] Un enlace de YouTube muestra portada y título del video en ≤ 3 s, para todos los miembros de la sala.
-- [ ] Un enlace de Spotify (canción, álbum o playlist) muestra portada, título y artista.
-- [ ] Tocar la tarjeta abre YouTube / Spotify (app si está instalada).
-- [ ] Un enlace a cualquier otro sitio es clicable pero sin tarjeta, y el mensaje se envía igual de rápido.
-- [ ] Si oEmbed falla o tarda, el mensaje se ve normal sin tarjeta y sin errores.
-- [ ] Clic derecho (escritorio) y mantener presionado (móvil) abren el menú; "Copiar" deja el texto en el portapapeles.
-- [ ] Tocar una burbuja sigue abriendo las reacciones como hoy.
-- [ ] Responder muestra la barra de cita en el campo de texto; ✕ la cancela.
-- [ ] El mensaje enviado muestra la cita; tocarla lleva al original y lo resalta.
-- [ ] Un `replyToId` de otra sala o inexistente se ignora (se envía como mensaje normal).
-- [ ] Al recargar la página (F5), las citas y vistas previas siguen apareciendo.
+- [x] Un enlace en un mensaje se ve subrayado y abre al tocarlo.
+- [x] Un enlace de YouTube muestra portada y título del video en ≤ 3 s, para todos los miembros de la sala.
+- [x] Un enlace de Spotify (canción, álbum o playlist) muestra portada, título y artista.
+- [x] Tocar la tarjeta abre YouTube / Spotify (app si está instalada).
+- [x] Un enlace a cualquier otro sitio es clicable pero sin tarjeta, y el mensaje se envía igual de rápido.
+- [x] Si oEmbed falla o tarda, el mensaje se ve normal sin tarjeta y sin errores.
+- [x] Clic derecho (escritorio) y mantener presionado (móvil) abren el menú; "Copiar" deja el texto en el portapapeles.
+- [x] Tocar una burbuja sigue abriendo las reacciones como hoy.
+- [x] Responder muestra la barra de cita en el campo de texto; ✕ la cancela.
+- [x] El mensaje enviado muestra la cita; tocarla lleva al original y lo resalta.
+- [x] Un `replyToId` de otra sala o inexistente se ignora (se envía como mensaje normal).
+- [x] Al recargar la página (F5), las citas y vistas previas siguen apareciendo.
 
 ## 8. Plan de tareas
 
 Fase A — Copiar y enlaces (solo frontend)
-- [ ] Detectar enlaces y dibujarlos clicables en `_MessageBubble`.
-- [ ] Menú contextual (clic derecho) y hoja inferior (mantener presionado) con Copiar.
-- [ ] Tests de widget del menú y de la detección de enlaces.
+- [x] Detectar enlaces y dibujarlos clicables en `_MessageBubble`.
+- [x] Menú contextual (clic derecho) y hoja inferior (mantener presionado) con Copiar.
+- [x] Tests de widget del menú y de la detección de enlaces.
 
 Fase B — Responder
-- [ ] Backend: `replyToId` en `send_message`, validación y `replyTo` en `Message`.
-- [ ] Frontend: estado "respondiendo a" en `chat_provider`, barra sobre el campo de texto.
-- [ ] Cita en la burbuja y scroll + resaltado al original.
-- [ ] Deslizar a la derecha para responder (móvil).
+- [x] Backend: `replyToId` en `send_message`, validación y `replyTo` en `Message`.
+- [x] Frontend: estado "respondiendo a" en `chat_provider`, barra sobre el campo de texto.
+- [x] Cita en la burbuja y scroll + resaltado al original.
+- [x] Deslizar a la derecha para responder (móvil).
 
 Fase C — Vista previa de enlaces
-- [ ] Backend: `src/services/linkPreview.ts` (lista blanca, oEmbed, timeout, caché).
-- [ ] Guardar `linkPreview` y emitir `message_preview`.
-- [ ] Frontend: modelo, evento y tarjeta de vista previa.
-- [ ] Probar en Flutter web que las portadas cargan (CORS de imágenes); si no, servirlas a través del backend.
+- [x] Backend: `src/services/linkPreview.ts` (lista blanca, oEmbed, timeout, caché).
+- [x] Guardar `linkPreview` y emitir `message_preview`.
+- [x] Frontend: modelo, evento y tarjeta de vista previa.
+- [x] Probar en Flutter web que las portadas cargan (CORS de imágenes); si no, servirlas a través del backend.
 
 Fase D — Cierre
-- [ ] Verificar criterios de aceptación en Chrome escritorio y Android.
+- [x] Verificar criterios de aceptación en Chrome escritorio (Android pendiente de probar en dispositivo).
 
 ## 9. Preguntas abiertas
 
@@ -166,3 +166,11 @@ Resueltas (2026-11-28, se aceptan las propuestas):
 
 - 2026-11-28: creación.
 - 2026-11-28: aprobado con las propuestas por defecto.
+- 2026-11-28: Fases A–C implementadas. Notas:
+  - Spotify oEmbed no devuelve el artista: se lee de las meta `music:musician_description` (o `og:description` en álbumes) de la propia página de `open.spotify.com`, que está en la lista blanca; se pide solo el path, sin query, con el mismo límite de 3 s / 64 KB.
+  - Las peticiones salientes usan `redirect: 'error'` para que una redirección no lleve fuera de la lista blanca.
+  - Las portadas (`i.ytimg.com`, `*.spotifycdn.com`) envían `Access-Control-Allow-Origin: *`, así que Flutter web las carga directo; no hizo falta servirlas desde el backend.
+  - El menú del mensaje incluye "Reaccionar" además de Responder y Copiar.
+  - Saltar a un original no dibujado (lista perezosa): primero se acerca por posición estimada y luego `ensureVisible`.
+- 2026-11-28: ampliación pedida por el usuario: botón **Vaciar chat** (icono de papelera en la cabecera del chat), solo visible para el dueño de la sala y con confirmación. Evento `clear_chat { roomId }`; el servidor comprueba que `hostId` sea el usuario del token, borra los mensajes y emite `chat_cleared` a la sala, que deja el chat vacío para todos.
+- 2026-11-28: probado por el usuario; spec cerrado.

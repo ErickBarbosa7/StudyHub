@@ -75,6 +75,8 @@ abstract final class AppIcons {
   static const IconData qrCode = IconData(57823, fontFamily: _family);
   /// refresh-cw
   static const IconData refreshCw = IconData(57669, fontFamily: _family);
+  /// reply
+  static const IconData reply = IconData(57898, fontFamily: _family);
   /// rotate-ccw
   static const IconData rotateCcw = IconData(57672, fontFamily: _family);
   /// scan-qr-code
@@ -85,6 +87,8 @@ abstract final class AppIcons {
   static const IconData skipBack = IconData(57695, fontFamily: _family);
   /// skip-forward
   static const IconData skipForward = IconData(57696, fontFamily: _family);
+  /// smile-plus
+  static const IconData smilePlus = IconData(58113, fontFamily: _family);
   /// sun
   static const IconData sun = IconData(57720, fontFamily: _family);
   /// timer

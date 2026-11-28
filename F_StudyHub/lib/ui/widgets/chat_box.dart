@@ -9,6 +9,11 @@ import '../../logic/chat_provider.dart';
 import '../../logic/room_provider.dart';
 import '../room/room_widgets.dart';
 import 'avatar_picker.dart';
+import 'chat/link_preview_card.dart';
+import 'chat/linkified_text.dart';
+import 'chat/message_actions.dart';
+import 'chat/reply_widgets.dart';
+import 'custom_snackbar.dart';
 
 /// Chat de la sala. Necesita alto acotado: la lista hace scroll por dentro.
 class ChatBox extends ConsumerStatefulWidget {
@@ -43,6 +48,14 @@ class _ChatBoxState extends ConsumerState<ChatBox> {
   /// Mensaje con el selector de reacciones abierto (uno a la vez).
   String? _pickerMessageId;
 
+  /// Claves de los mensajes dibujados, para saltar a uno al tocar una cita.
+  final Map<String, GlobalKey> _itemKeys = {};
+
+  /// Mensaje resaltado brevemente tras saltar a él desde una cita.
+  String? _highlightId;
+
+  final FocusNode _inputFocus = FocusNode();
+
   late final ChatNotifier _chat;
 
   @override
@@ -56,6 +69,7 @@ class _ChatBoxState extends ConsumerState<ChatBox> {
     _chat.notifyTyping(false);
     _messageController.dispose();
     _scrollController.dispose();
+    _inputFocus.dispose();
     super.dispose();
   }
 
@@ -66,6 +80,67 @@ class _ChatBoxState extends ConsumerState<ChatBox> {
 
     ref.read(chatProvider.notifier).sendMessage(text);
     _messageController.clear();
+  }
+
+  Future<void> _confirmClear() async {
+    final c = context.colors;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: c.surface,
+        title: Text('¿Vaciar el chat?', style: TextStyle(color: c.ink)),
+        content: Text(
+          'Se borran todos los mensajes para todos en la sala. No se puede deshacer.',
+          style: TextStyle(color: c.muted),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: c.error, foregroundColor: c.onAccent),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Vaciar'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) ref.read(chatProvider.notifier).clearChat();
+  }
+
+  void _startReply(Message message) {
+    ref.read(chatProvider.notifier).startReply(message);
+    _inputFocus.requestFocus();
+  }
+
+  /// Lleva al mensaje original de una cita y lo resalta. Si no está dibujado
+  /// (lista perezosa), primero se acerca por posición estimada.
+  Future<void> _jumpTo(String messageId) async {
+    final messages = ref.read(chatProvider).messages;
+    final index = messages.indexWhere((m) => m.id == messageId);
+    if (index < 0) return;
+
+    var target = _itemKeys[messageId]?.currentContext;
+    if (target == null && _scrollController.hasClients) {
+      final position = _scrollController.position;
+      final estimate = position.maxScrollExtent * index / messages.length.clamp(1, 1 << 30);
+      _scrollController.jumpTo(estimate.clamp(0, position.maxScrollExtent));
+      await WidgetsBinding.instance.endOfFrame;
+      target = _itemKeys[messageId]?.currentContext;
+    }
+    if (target == null || !target.mounted) return;
+    await Scrollable.ensureVisible(
+      target,
+      alignment: 0.3,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+    if (!mounted) return;
+    setState(() => _highlightId = messageId);
+    Future<void>.delayed(const Duration(milliseconds: 1400), () {
+      if (mounted && _highlightId == messageId) setState(() => _highlightId = null);
+    });
   }
 
   void _togglePicker(Message message, {required bool isLast}) {
@@ -98,6 +173,11 @@ class _ChatBoxState extends ConsumerState<ChatBox> {
     final c = context.colors;
     // Solo se observa lo que se dibuja: los no leídos y errores no la reconstruyen.
     final messages = ref.watch(chatProvider.select((s) => s.messages));
+    final replyingTo = ref.watch(chatProvider.select((s) => s.replyingTo));
+    final isHost = ref.watch(
+      roomProvider.select((s) => s.room != null && s.room!.hostId == s.localUser?.id),
+    );
+    _itemKeys.removeWhere((id, _) => !messages.any((m) => m.id == id));
     final isLoadingHistory = ref.watch(
       chatProvider.select((s) => s.isLoadingHistory),
     );
@@ -159,8 +239,13 @@ class _ChatBoxState extends ConsumerState<ChatBox> {
               final avatar = avatars[message.senderId];
               final previous = index == 0 ? null : messages[index - 1];
               return _MessageItem(
-                key: ValueKey(message.id),
+                key: _itemKeys.putIfAbsent(message.id, GlobalKey.new),
                 message: message,
+                highlighted: _highlightId == message.id,
+                onReply: () => _startReply(message),
+                onTapQuote: message.replyTo == null
+                    ? null
+                    : () => _jumpTo(message.replyTo!.messageId),
                 localUserId: localUserId,
                 avatarSeed: avatar?.seed,
                 avatarIndex: avatar?.index ?? 0,
@@ -201,6 +286,18 @@ class _ChatBoxState extends ConsumerState<ChatBox> {
                       ),
                     ),
                   ),
+                  if (isHost && messages.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: RoomIconButton(
+                        size: 36,
+                        iconSize: 18,
+                        icon: AppIcons.trash2,
+                        tooltip: 'Vaciar chat',
+                        foreground: c.muted,
+                        onPressed: _confirmClear,
+                      ),
+                    ),
                   if (widget.onCollapse != null)
                     RoomIconButton(
                       size: 36,
@@ -219,6 +316,12 @@ class _ChatBoxState extends ConsumerState<ChatBox> {
                 : Expanded(child: messagesArea),
             _TypingIndicator(names: typingNames),
             const SizedBox(height: 12),
+            if (replyingTo != null)
+              ReplyComposerBar(
+                senderName: replyingTo.isOwn(localUserId) ? 'ti' : replyingTo.senderName,
+                text: replyingTo.text,
+                onCancel: () => ref.read(chatProvider.notifier).cancelReply(),
+              ),
             Form(
               key: _formKey,
               child: Row(
@@ -227,6 +330,7 @@ class _ChatBoxState extends ConsumerState<ChatBox> {
                   Expanded(
                     child: TextFormField(
                       controller: _messageController,
+                      focusNode: _inputFocus,
                       textCapitalization: TextCapitalization.sentences,
                       style: TextStyle(color: c.ink, fontSize: 15),
                       maxLength: 1000,
@@ -342,7 +446,14 @@ class _MessageItem extends StatelessWidget {
     required this.onTapBubble,
     required this.onReact,
     required this.onTapOwnAvatar,
+    required this.onReply,
+    this.onTapQuote,
+    this.highlighted = false,
   });
+
+  final VoidCallback onReply;
+  final VoidCallback? onTapQuote;
+  final bool highlighted;
 
   final Message message;
   final String localUserId;
@@ -353,6 +464,29 @@ class _MessageItem extends StatelessWidget {
   final VoidCallback onTapBubble;
   final ValueChanged<String> onReact;
   final VoidCallback onTapOwnAvatar;
+
+  List<MessageAction> _actions(BuildContext context) => [
+        MessageAction(
+          icon: MessageActionIcons.reply,
+          label: 'Responder',
+          onSelected: onReply,
+        ),
+        MessageAction(
+          icon: MessageActionIcons.copy,
+          label: 'Copiar',
+          onSelected: () async {
+            await Clipboard.setData(ClipboardData(text: message.text));
+            if (context.mounted) {
+              showCustomNotification(context, title: 'Mensaje copiado', icon: AppIcons.copy);
+            }
+          },
+        ),
+        MessageAction(
+          icon: MessageActionIcons.react,
+          label: 'Reaccionar',
+          onSelected: onTapBubble,
+        ),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -394,14 +528,40 @@ class _MessageItem extends StatelessWidget {
               children: [
                 Semantics(
                   button: true,
-                  hint: 'Toca para reaccionar',
+                  hint: 'Toca para reaccionar; mantén presionado para más opciones',
                   child: GestureDetector(
                     onTap: onTapBubble,
+                    // Clic derecho (escritorio) y mantener presionado (móvil)
+                    // abren el menú del mensaje (spec 003).
+                    onSecondaryTapUp: (details) => showMessageMenu(
+                      context,
+                      details.globalPosition,
+                      _actions(context),
+                    ),
+                    onLongPress: () => showMessageSheet(
+                      context,
+                      message.text,
+                      _actions(context),
+                    ),
                     behavior: HitTestBehavior.opaque,
-                    child: _MessageBubble(
-                      message: message,
-                      isOwn: isOwn,
-                      showLabel: showHeader,
+                    child: SwipeToReply(
+                      onReply: onReply,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          color: highlighted
+                              ? context.colors.chatFg.withValues(alpha: 0.25)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: _MessageBubble(
+                          message: message,
+                          isOwn: isOwn,
+                          showLabel: showHeader,
+                          onTapQuote: onTapQuote,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -782,8 +942,10 @@ class _MessageBubble extends StatelessWidget {
     required this.message,
     required this.isOwn,
     required this.showLabel,
+    this.onTapQuote,
   });
 
+  final VoidCallback? onTapQuote;
   final Message message;
   final bool isOwn;
 
@@ -826,14 +988,24 @@ class _MessageBubble extends StatelessWidget {
                   ),
                 ),
               ),
-            Text(
+            if (message.replyTo case final reply?)
+              ReplyQuote(
+                senderName: reply.senderName,
+                text: reply.text,
+                onDark: isOwn,
+                onTap: onTapQuote,
+              ),
+            LinkifiedText(
               message.text,
               style: TextStyle(
                 color: isOwn ? c.onAccent : c.ink,
                 fontSize: AppType.sizeBody,
                 height: 1.4,
               ),
+              linkColor: isOwn ? c.onAccent : c.study,
             ),
+            if (message.linkPreview case final preview?)
+              LinkPreviewCard(preview: preview, onDark: isOwn),
             const SizedBox(height: 3),
             Align(
               alignment: Alignment.centerRight,
