@@ -9,6 +9,7 @@ import '../../core/constants.dart';
 import '../../core/theme.dart';
 import '../../data/services/auth_service.dart';
 import '../../logic/auth_provider.dart';
+import '../../logic/preferences_provider.dart';
 import 'custom_snackbar.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'google_sign_in_button.dart';
@@ -135,17 +136,28 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
     }
   }
 
+  void _switchMode(_AuthMode mode) {
+    if (_busy || mode == _mode) return;
+    setState(() {
+      _mode = mode;
+      _error = null;
+    });
+    _formKey.currentState?.reset();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final reduceMotion = ref.watch(preferencesProvider.select((p) => p.reduceMotion));
+    final motion = reduceMotion ? Duration.zero : const Duration(milliseconds: 220);
     return Dialog(
       backgroundColor: c.surface,
-      insetPadding: const EdgeInsets.all(20),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      insetPadding: const EdgeInsets.all(16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+          padding: const EdgeInsets.fromLTRB(24, 20, 20, 24),
           child: AutofillGroup(
             child: Form(
               key: _formKey,
@@ -153,49 +165,58 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _isRegister ? 'Crear cuenta' : 'Iniciar sesión',
-                          style: TextStyle(
-                            color: c.ink,
-                            fontSize: 22,
-                            fontWeight: AppType.weightBold,
+                  _Header(isRegister: _isRegister),
+                  const SizedBox(height: 20),
+                  if (widget.allowLogin) ...[
+                    _ModeTabs(
+                      mode: _mode,
+                      duration: motion,
+                      onChanged: _busy ? null : _switchMode,
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                  if (GoogleSignInButton.isAvailable) ...[
+                    GoogleSignInButton(
+                      onIdToken: _googleSignIn,
+                      onError: (m) {
+                        if (mounted) setState(() => _error = m);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(child: Divider(color: c.line)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(
+                            'o con tu email',
+                            style: TextStyle(color: c.muted, fontSize: AppType.sizeLabel),
                           ),
                         ),
-                      ),
-                      IconButton(
-                        tooltip: 'Cerrar',
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: Icon(AppIcons.x, color: c.muted),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _isRegister
-                        ? 'Guarda tus salas y entra desde cualquier dispositivo. Sin cuenta puedes seguir usando StudyHub igual.'
-                        : 'Entra para ver tus salas guardadas.',
-                    style: TextStyle(
-                      color: c.muted,
-                      fontSize: AppType.sizeBody,
+                        Expanded(child: Divider(color: c.line)),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  if (_isRegister) ...[
-                    _Field(
-                      controller: _name,
-                      label: 'Tu nombre',
-                      icon: AppIcons.user,
-                      maxLength: _kMaxDisplayNameLength,
-                      autofill: AutofillHints.nickname,
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Escribe tu nombre'
-                          : null,
-                    ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                   ],
+                  AnimatedSize(
+                    duration: motion,
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: _isRegister
+                        ? Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: _Field(
+                              controller: _name,
+                              label: 'Tu nombre',
+                              icon: AppIcons.user,
+                              maxLength: _kMaxDisplayNameLength,
+                              autofill: AutofillHints.nickname,
+                              validator: (v) =>
+                                  (v == null || v.trim().isEmpty) ? 'Escribe tu nombre' : null,
+                            ),
+                          )
+                        : const SizedBox(width: double.infinity),
+                  ),
                   _Field(
                     controller: _email,
                     label: 'Email',
@@ -204,8 +225,7 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
                     autofill: AutofillHints.email,
                     validator: (v) {
                       final text = v?.trim() ?? '';
-                      return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-                              .hasMatch(text)
+                      return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)
                           ? null
                           : 'Email no válido';
                     },
@@ -216,37 +236,24 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
                     label: 'Contraseña',
                     icon: AppIcons.lock,
                     obscure: _obscure,
-                    autofill: _isRegister
-                        ? AutofillHints.newPassword
-                        : AutofillHints.password,
+                    helper: _isRegister ? 'Mínimo 8 caracteres' : null,
+                    autofill: _isRegister ? AutofillHints.newPassword : AutofillHints.password,
                     onSubmitted: (_) => _submit(),
                     suffix: IconButton(
-                      tooltip: _obscure
-                          ? 'Mostrar contraseña'
-                          : 'Ocultar contraseña',
+                      tooltip: _obscure ? 'Mostrar contraseña' : 'Ocultar contraseña',
                       onPressed: () => setState(() => _obscure = !_obscure),
-                      icon: Icon(
-                        _obscure ? AppIcons.eye : AppIcons.eyeOff,
-                        size: 18,
-                      ),
+                      icon: Icon(_obscure ? AppIcons.eye : AppIcons.eyeOff, size: 18),
                     ),
                     validator: (v) {
                       final text = v ?? '';
-                      if (_isRegister && text.length < 8)
-                        return 'Mínimo 8 caracteres';
                       if (text.isEmpty) return 'Escribe tu contraseña';
+                      if (_isRegister && text.length < 8) return 'Mínimo 8 caracteres';
                       return null;
                     },
                   ),
                   if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      _error!,
-                      style: TextStyle(
-                        color: c.error,
-                        fontSize: AppType.sizeLabel,
-                      ),
-                    ),
+                    const SizedBox(height: 14),
+                    _ErrorBox(message: _error!),
                   ],
                   const SizedBox(height: 20),
                   SizedBox(
@@ -257,57 +264,175 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
                           ? const SizedBox(
                               width: 20,
                               height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 2.5),
                             )
                           : Text(_isRegister ? 'Crear cuenta' : 'Entrar'),
                     ),
                   ),
-                  if (GoogleSignInButton.isAvailable) ...[
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        Expanded(child: Divider(color: c.line)),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('o', style: TextStyle(color: c.muted)),
-                        ),
-                        Expanded(child: Divider(color: c.line)),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    GoogleSignInButton(
-                      onIdToken: _googleSignIn,
-                      onError: (m) {
-                        if (mounted) setState(() => _error = m);
-                      },
-                    ),
-                  ],
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   const _LegalNotice(),
-                  const SizedBox(height: 4),
-                  if (widget.allowLogin)
-                    TextButton(
-                      onPressed: _busy
-                          ? null
-                          : () => setState(() {
-                              _mode = _isRegister
-                                  ? _AuthMode.login
-                                  : _AuthMode.register;
-                              _error = null;
-                            }),
-                      child: Text(
-                        _isRegister
-                            ? '¿Ya tienes cuenta? Inicia sesión'
-                            : '¿No tienes cuenta? Crea una',
-                      ),
-                    ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'También puedes seguir sin cuenta.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: c.muted, fontSize: AppType.sizeLabel),
+                  ),
                 ],
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Logo SH, título y texto corto según el modo.
+class _Header extends StatelessWidget {
+  const _Header({required this.isRegister});
+
+  final bool isRegister;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: c.brand, borderRadius: BorderRadius.circular(14)),
+          child: Text(
+            'SH',
+            style: TextStyle(color: c.onAccent, fontWeight: AppType.weightBold, fontSize: 17),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isRegister ? 'Crea tu cuenta' : 'Bienvenido de nuevo',
+                style: TextStyle(color: c.ink, fontSize: 21, fontWeight: AppType.weightBold),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                isRegister
+                    ? 'Guarda tus salas y entra desde cualquier dispositivo.'
+                    : 'Entra para ver tus salas guardadas.',
+                style: TextStyle(color: c.muted, fontSize: AppType.sizeLabel),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: 'Cerrar',
+          onPressed: () => Navigator.of(context).pop(),
+          icon: Icon(AppIcons.x, color: c.muted),
+        ),
+      ],
+    );
+  }
+}
+
+/// Pestañas "Iniciar sesión | Crear cuenta" con indicador deslizante.
+class _ModeTabs extends StatelessWidget {
+  const _ModeTabs({required this.mode, required this.duration, required this.onChanged});
+
+  final _AuthMode mode;
+  final Duration duration;
+  final ValueChanged<_AuthMode>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final register = mode == _AuthMode.register;
+    Widget tab(String label, _AuthMode value) {
+      final selected = mode == value;
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: selected,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: onChanged == null ? null : () => onChanged!(value),
+            child: Center(
+              child: AnimatedDefaultTextStyle(
+                duration: duration,
+                style: TextStyle(
+                  color: selected ? c.ink : c.muted,
+                  fontWeight: selected ? AppType.weightBold : AppType.weightSemiBold,
+                  fontSize: AppType.sizeBody,
+                ),
+                child: Text(label),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: c.bg, borderRadius: BorderRadius.circular(18)),
+      child: Stack(
+        children: [
+          AnimatedAlign(
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            alignment: register ? Alignment.centerRight : Alignment.centerLeft,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [BoxShadow(color: c.shadow, blurRadius: 8, offset: const Offset(0, 2))],
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              tab('Iniciar sesión', _AuthMode.login),
+              tab('Crear cuenta', _AuthMode.register),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Error con icono, en un recuadro suave.
+class _ErrorBox extends StatelessWidget {
+  const _ErrorBox({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: c.errorSoft,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.errorLine),
+      ),
+      child: Row(
+        children: [
+          Icon(AppIcons.circleAlert, color: c.error, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(message, style: TextStyle(color: c.error, fontSize: AppType.sizeLabel)),
+          ),
+        ],
       ),
     );
   }
@@ -405,9 +530,11 @@ class _Field extends StatelessWidget {
     this.autofill,
     this.suffix,
     this.onSubmitted,
+    this.helper,
   });
 
   final TextEditingController controller;
+  final String? helper;
   final String label;
   final IconData icon;
   final String? Function(String?)? validator;
@@ -436,6 +563,8 @@ class _Field extends StatelessWidget {
       style: TextStyle(color: c.ink),
       decoration: InputDecoration(
         labelText: label,
+        helperText: helper,
+        helperStyle: TextStyle(color: c.muted),
         counterText: '',
         labelStyle: TextStyle(color: c.muted),
         prefixIcon: Icon(icon, color: c.study, size: 20),
