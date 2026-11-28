@@ -287,7 +287,7 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
   }
 }
 
-/// Logo SH, título y texto corto según el modo.
+/// Título y texto corto según el modo.
 class _Header extends StatelessWidget {
   const _Header({required this.isRegister});
 
@@ -299,17 +299,6 @@ class _Header extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 44,
-          height: 44,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: c.brand, borderRadius: BorderRadius.circular(14)),
-          child: Text(
-            'SH',
-            style: TextStyle(color: c.onAccent, fontWeight: AppType.weightBold, fontSize: 17),
-          ),
-        ),
-        const SizedBox(width: 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

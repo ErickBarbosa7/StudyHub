@@ -68,3 +68,4 @@ Sin cambios. El aviso legal se mantiene.
 ## 10. Registro de cambios
 - 2026-11-28: creación.
 - 2026-11-28: aprobado por el usuario ("lo que sea mejor para el diseño").
+- 2026-11-28: se quita el logo del encabezado del diálogo (pedido del usuario). En la pantalla principal, el botón "Iniciar sesión" pasa a ser dos: "Iniciar sesión" (texto) y "Crear cuenta" (relleno), que abre directo la pestaña de registro. En pantallas estrechas se mantiene un solo icono.
