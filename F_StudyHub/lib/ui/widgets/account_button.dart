@@ -7,7 +7,7 @@ import '../../logic/auth_provider.dart';
 import 'account_dialog.dart';
 import 'custom_snackbar.dart';
 
-/// Botón de cuenta fuera de la sala: "Iniciar sesión" para invitados; nombre
+/// Botón de cuenta fuera de la sala: "Iniciar sesión" y "Crear cuenta" para invitados; nombre
 /// con menú (cerrar sesión) para cuentas (spec 001, Fase B).
 class AccountButton extends ConsumerWidget {
   const AccountButton({super.key, this.showLabel = true});
@@ -21,20 +21,36 @@ class AccountButton extends ConsumerWidget {
 
     if (user == null || !user.isAccount) {
       final button = showLabel
-          ? TextButton.icon(
-              onPressed: () => showAccountDialog(context),
-              icon: const Icon(AppIcons.logIn, size: 18),
-              label: const Text('Iniciar sesión'),
-              style: TextButton.styleFrom(
-                foregroundColor: c.study,
-                backgroundColor: c.studySoft,
-                shape: const StadiumBorder(),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                minimumSize: const Size(0, 44),
-              ),
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  onPressed: () => showAccountDialog(context),
+                  style: TextButton.styleFrom(
+                    foregroundColor: c.ink,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    minimumSize: const Size(0, 44),
+                  ),
+                  child: const Text('Iniciar sesión'),
+                ),
+                const SizedBox(width: 6),
+                FilledButton(
+                  onPressed: () => showAccountDialog(context, startWithRegister: true),
+                  style: FilledButton.styleFrom(
+                    foregroundColor: c.onAccent,
+                    backgroundColor: c.study,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    minimumSize: const Size(0, 44),
+                  ),
+                  child: const Text('Crear cuenta'),
+                ),
+              ],
             )
+          // Pantallas estrechas: un solo icono; el diálogo tiene las dos pestañas.
           : IconButton(
-              tooltip: 'Iniciar sesión',
+              tooltip: 'Iniciar sesión o crear cuenta',
               onPressed: () => showAccountDialog(context),
               style: IconButton.styleFrom(
                 backgroundColor: c.studySoft,
