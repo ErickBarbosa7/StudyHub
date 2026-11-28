@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_icons.dart';
+import '../../core/constants.dart';
 import '../../core/sound_catalog.dart';
 import '../../core/theme.dart';
 import '../../data/services/browser_notifications.dart';
@@ -1170,15 +1172,30 @@ class _HelpPage extends ConsumerWidget {
             ),
           ],
         ),
-        const _Group(
+        _Group(
           title: 'Acerca de',
           footer: 'StudyHub · salas para organizarte y concentrarte en equipo.\nVersión 1.0.0',
-          children: [],
+          children: [
+            _ActionRow(
+              icon: AppIcons.lock,
+              label: 'Aviso de privacidad',
+              onTap: () => _openLegal(kPrivacyUrl),
+            ),
+            _ActionRow(
+              icon: AppIcons.bookOpen,
+              label: 'Términos y condiciones',
+              onTap: () => _openLegal(kTermsUrl),
+            ),
+          ],
         ),
       ],
     );
   }
 }
+
+/// Abre una página legal en una pestaña nueva.
+void _openLegal(String url) =>
+    launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
 
 /// Elección de paleta con vista previa de sus colores (spec 005).
 class _PalettePicker extends ConsumerWidget {

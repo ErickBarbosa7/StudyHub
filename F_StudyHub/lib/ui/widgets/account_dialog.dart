@@ -1,13 +1,16 @@
 import 'confirm_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/app_icons.dart';
+import '../../core/constants.dart';
 import '../../core/theme.dart';
 import '../../data/services/auth_service.dart';
 import '../../logic/auth_provider.dart';
 import 'custom_snackbar.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'google_sign_in_button.dart';
 
 const int _kMaxDisplayNameLength = 15;
@@ -281,7 +284,9 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
                       },
                     ),
                   ],
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
+                  const _LegalNotice(),
+                  const SizedBox(height: 4),
                   if (widget.allowLogin)
                     TextButton(
                       onPressed: _busy
@@ -304,6 +309,48 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "Al continuar aceptas los Términos y el Aviso de privacidad", con enlaces.
+class _LegalNotice extends StatefulWidget {
+  const _LegalNotice();
+
+  @override
+  State<_LegalNotice> createState() => _LegalNoticeState();
+}
+
+class _LegalNoticeState extends State<_LegalNotice> {
+  late final TapGestureRecognizer _terms = TapGestureRecognizer()..onTap = () => _open(kTermsUrl);
+  late final TapGestureRecognizer _privacy = TapGestureRecognizer()..onTap = () => _open(kPrivacyUrl);
+
+  static void _open(String url) =>
+      launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication, webOnlyWindowName: '_blank');
+
+  @override
+  void dispose() {
+    _terms.dispose();
+    _privacy.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final link = TextStyle(color: c.ink, decoration: TextDecoration.underline);
+    return Text.rich(
+      TextSpan(
+        style: TextStyle(color: c.muted, fontSize: AppType.sizeLabel),
+        children: [
+          const TextSpan(text: 'Al continuar aceptas los '),
+          TextSpan(text: 'Términos y condiciones', style: link, recognizer: _terms),
+          const TextSpan(text: ' y el '),
+          TextSpan(text: 'Aviso de privacidad', style: link, recognizer: _privacy),
+          const TextSpan(text: '.'),
+        ],
+      ),
+      textAlign: TextAlign.center,
     );
   }
 }
