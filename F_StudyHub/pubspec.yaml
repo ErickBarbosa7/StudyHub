@@ -69,6 +69,12 @@ flutter:
 
   assets:
     - assets/audio/
+    # Catálogo de sonidos elegibles (spec 004). Cada carpeta es un evento; la
+    # app lista los archivos que haya dentro (ver assets/audio/sounds/README.md).
+    - assets/audio/sounds/focus_end/
+    - assets/audio/sounds/break_end/
+    - assets/audio/sounds/task_new/
+    - assets/audio/sounds/chat_message/
     - assets/Lottie/STUDENT.json
     - assets/Lottie/claude.json
     - assets/Lottie/404.json
