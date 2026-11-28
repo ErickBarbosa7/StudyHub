@@ -149,7 +149,14 @@ class AuthService {
     );
   }
 
-  Future<LoginResult> login({required String email, required String password}) async {
+  Future<LoginResult> login({required String email, required String password}) =>
+      _loginAt('/api/auth/login', {'email': email, 'password': password});
+
+  /// Entra o crea cuenta con el ID token de Google (spec 008).
+  Future<LoginResult> loginWithGoogle(String idToken) =>
+      _loginAt('/api/auth/google', {'idToken': idToken});
+
+  Future<LoginResult> _loginAt(String path, Map<String, Object?> body) async {
     await _loadFromPrefs();
     // Se envía el token de invitado para que el servidor ofrezca fusionar salas.
     String? guestToken;
@@ -158,11 +165,7 @@ class AuthService {
         guestToken = await getValidAccessToken();
       } catch (_) {}
     }
-    final json = await _requestSession(
-      '/api/auth/login',
-      {'email': email, 'password': password},
-      bearer: guestToken,
-    );
+    final json = await _requestSession(path, body, bearer: guestToken);
     return LoginResult(
       guestRooms: (json['guestRooms'] as num?)?.toInt() ?? 0,
       mergeToken: json['mergeToken'] as String?,

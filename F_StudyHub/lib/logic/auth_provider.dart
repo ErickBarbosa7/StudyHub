@@ -36,6 +36,12 @@ class AuthNotifier extends StateNotifier<AuthUser?> {
     return result;
   }
 
+  Future<LoginResult> loginWithGoogle(String idToken) async {
+    final result = await _service.loginWithGoogle(idToken);
+    _reconnectAsNewIdentity();
+    return result;
+  }
+
   Future<int> mergeGuest(String mergeToken) => _service.mergeGuest(mergeToken);
 
   Future<void> logout() async {
