@@ -4,18 +4,47 @@ import 'package:flutter_riverpod/legacy.dart'
     show StateNotifier, StateNotifierProvider;
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String _kPrefSoundEnabled = 'pomodoro_sound_enabled';
+import '../../core/sound_catalog.dart';
 
-const String _kFocusEnd = 'audio/focus_end.mp3';
-const String _kBreakEnd = 'audio/break_end.mp3';
-const String _kTaskCue = 'audio/task_notification.mp3';
+const String _kPrefSoundEnabled = 'pomodoro_sound_enabled';
+const String _kPrefVolume = 'sound_volume';
+const String _kPrefChatSound = 'sound_chat_enabled';
+String _prefFor(SoundEvent event) => 'sound_choice_${event.folder}';
 
 class SoundState {
-  const SoundState({this.isEnabled = true});
+  const SoundState({
+    this.isEnabled = true,
+    this.volume = 1.0,
+    this.chatEnabled = true,
+    this.choices = const {},
+  });
+
   final bool isEnabled;
 
-  SoundState copyWith({bool? isEnabled}) {
-    return SoundState(isEnabled: isEnabled ?? this.isEnabled);
+  /// Volumen general, de 0 a 1 (spec 004).
+  final double volume;
+
+  /// Sonido al llegar un mensaje de otra persona.
+  final bool chatEnabled;
+
+  /// Sonido elegido por evento (ruta de `AssetSource`). Sin entrada: el
+  /// predeterminado.
+  final Map<SoundEvent, String> choices;
+
+  String assetFor(SoundEvent event) => choices[event] ?? event.defaultAsset;
+
+  SoundState copyWith({
+    bool? isEnabled,
+    double? volume,
+    bool? chatEnabled,
+    Map<SoundEvent, String>? choices,
+  }) {
+    return SoundState(
+      isEnabled: isEnabled ?? this.isEnabled,
+      volume: volume ?? this.volume,
+      chatEnabled: chatEnabled ?? this.chatEnabled,
+      choices: choices ?? this.choices,
+    );
   }
 }
 
@@ -27,8 +56,10 @@ class SoundNotifier extends StateNotifier<SoundState> {
 
   // Un reproductor por tipo de sonido: un aviso de tarea no corta la campana
   // del Pomodoro (antes compartían uno y se pisaban).
-  final AudioPlayer _alarmPlayer = AudioPlayer();
-  final AudioPlayer _cuePlayer = AudioPlayer();
+  // Perezosos: no se crean hasta el primer sonido.
+  late final AudioPlayer _alarmPlayer = AudioPlayer();
+  late final AudioPlayer _cuePlayer = AudioPlayer();
+  bool _playersCreated = false;
 
   bool _unlocked = false;
   Future<void>? _unlocking;
@@ -61,8 +92,15 @@ class SoundNotifier extends StateNotifier<SoundState> {
   Future<void> _init() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final enabled = prefs.getBool(_kPrefSoundEnabled) ?? true;
-      state = state.copyWith(isEnabled: enabled);
+      state = SoundState(
+        isEnabled: prefs.getBool(_kPrefSoundEnabled) ?? true,
+        volume: (prefs.getDouble(_kPrefVolume) ?? 1.0).clamp(0.0, 1.0),
+        chatEnabled: prefs.getBool(_kPrefChatSound) ?? true,
+        choices: {
+          for (final event in SoundEvent.values)
+            if (prefs.getString(_prefFor(event)) case final asset?) event: asset,
+        },
+      );
     } catch (e) {
       debugPrint('[SoundNotifier] Error cargando preferencias de sonido: $e');
     }
@@ -81,9 +119,10 @@ class SoundNotifier extends StateNotifier<SoundState> {
   Future<void> _doUnlock() async {
     try {
       await _configureAudioContext();
+      _playersCreated = true;
       for (final (player, asset) in [
-        (_alarmPlayer, _kFocusEnd),
-        (_cuePlayer, _kTaskCue),
+        (_alarmPlayer, state.assetFor(SoundEvent.focusEnd)),
+        (_cuePlayer, state.assetFor(SoundEvent.taskNew)),
       ]) {
         await player.setReleaseMode(ReleaseMode.stop);
         await player.setVolume(0);
@@ -101,38 +140,81 @@ class SoundNotifier extends StateNotifier<SoundState> {
   Future<void> toggleSound() async {
     final nextState = !state.isEnabled;
     state = state.copyWith(isEnabled: nextState);
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(_kPrefSoundEnabled, nextState);
-    } catch (e) {
-      debugPrint('[SoundNotifier] Error guardando preferencia de sonido: $e');
-    }
+    await _save((prefs) => prefs.setBool(_kPrefSoundEnabled, nextState));
     // Al activarlo suena un aviso corto, para confirmar que se oye.
     if (nextState) {
       await unlock();
-      await _play(_cuePlayer, _kTaskCue);
+      await _play(_cuePlayer, state.assetFor(SoundEvent.taskNew));
     }
   }
 
-  /// Fin de una fase del Pomodoro. Cada fase tiene su propia campana:
-  /// estudio (tres notas que bajan, "ya puedes descansar") y descanso
-  /// (dos notas que suben, "vuelve a estudiar").
+  Future<void> setVolume(double volume) async {
+    final value = volume.clamp(0.0, 1.0);
+    state = state.copyWith(volume: value);
+    await _save((prefs) => prefs.setDouble(_kPrefVolume, value));
+  }
+
+  Future<void> setChatEnabled(bool enabled) async {
+    state = state.copyWith(chatEnabled: enabled);
+    await _save((prefs) => prefs.setBool(_kPrefChatSound, enabled));
+  }
+
+  /// Elige el sonido de [event]. Con el predeterminado se borra la preferencia.
+  Future<void> choose(SoundEvent event, String asset) async {
+    final choices = {...state.choices};
+    if (asset == event.defaultAsset) {
+      choices.remove(event);
+    } else {
+      choices[event] = asset;
+    }
+    state = state.copyWith(choices: choices);
+    await _save((prefs) => asset == event.defaultAsset
+        ? prefs.remove(_prefFor(event))
+        : prefs.setString(_prefFor(event), asset));
+  }
+
+  /// Vista previa en Configuración: suena aunque el sonido esté silenciado.
+  Future<void> preview(String asset) async {
+    await unlock();
+    await _play(_cuePlayer, asset);
+  }
+
+  /// Fin de una fase del Pomodoro: sonido elegido para estudio o descanso.
   Future<void> playPomodoroFinishedSound({bool focusFinished = true}) async {
     if (!state.isEnabled) return;
-    await _play(_alarmPlayer, focusFinished ? _kFocusEnd : _kBreakEnd);
+    await _play(
+      _alarmPlayer,
+      state.assetFor(focusFinished ? SoundEvent.focusEnd : SoundEvent.breakEnd),
+    );
   }
 
   Future<void> playTaskNotificationSound() async {
     if (!state.isEnabled) return;
-    await _play(_cuePlayer, _kTaskCue);
+    await _play(_cuePlayer, state.assetFor(SoundEvent.taskNew));
+  }
+
+  /// Mensaje nuevo de otra persona en el chat.
+  Future<void> playChatMessageSound() async {
+    if (!state.isEnabled || !state.chatEnabled) return;
+    await _play(_cuePlayer, state.assetFor(SoundEvent.chatMessage));
+  }
+
+  Future<void> _save(Future<Object?> Function(SharedPreferences) write) async {
+    try {
+      await write(await SharedPreferences.getInstance());
+    } catch (e) {
+      debugPrint('[SoundNotifier] Error guardando preferencia de sonido: $e');
+    }
   }
 
   Future<void> _play(AudioPlayer player, String asset) async {
+    _playersCreated = true;
+    final volume = state.volume;
     try {
       await player.stop();
       await player.setReleaseMode(ReleaseMode.stop);
-      await player.setVolume(1.0);
-      await player.play(AssetSource(asset), volume: 1.0);
+      await player.setVolume(volume);
+      await player.play(AssetSource(asset), volume: volume);
     } catch (e) {
       debugPrint('[SoundNotifier] Error al reproducir $asset: $e');
       // Un reintento tras volver a desbloquear (p. ej. si el navegador
@@ -140,7 +222,7 @@ class SoundNotifier extends StateNotifier<SoundState> {
       try {
         _unlocked = false;
         await unlock();
-        await player.play(AssetSource(asset), volume: 1.0);
+        await player.play(AssetSource(asset), volume: volume);
       } catch (e2) {
         debugPrint('[SoundNotifier] Reintento fallido para $asset: $e2');
       }
@@ -149,8 +231,10 @@ class SoundNotifier extends StateNotifier<SoundState> {
 
   @override
   void dispose() {
-    _alarmPlayer.dispose();
-    _cuePlayer.dispose();
+    if (_playersCreated) {
+      _alarmPlayer.dispose();
+      _cuePlayer.dispose();
+    }
     super.dispose();
   }
 }

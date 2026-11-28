@@ -4,7 +4,6 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:studyhub/core/avatars.dart';
 import 'package:studyhub/core/theme.dart';
 import 'package:studyhub/data/models/room_model.dart';
 import 'package:studyhub/data/models/user_model.dart';
@@ -207,7 +206,7 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('tocar tu avatar abre el selector, el ajeno no', (
+      testWidgets('tocar tu avatar ya no abre el selector (está en Configuración)', (
         tester,
       ) async {
         await _pumpChat(
@@ -219,21 +218,8 @@ void main() {
           ],
         );
 
-        await tester.tap(find.bySemanticsLabel('Cambiar tu avatar'));
-        await tester.pumpAndSettle();
-        expect(find.text('Elige tu avatar'), findsOneWidget);
-        expect(
-          find.bySemanticsLabel('Tu avatar actual'),
-          findsOneWidget,
-          reason: 'solo la tuya va marcada como actual',
-        );
-        expect(
-          find.byType(RoomAvatar),
-          findsNWidgets(2 + kAvatarSeeds.length),
-          reason: 'los 2 mensajes de atrás más la rejilla completa',
-        );
-
-        await tester.tapAt(const Offset(5, 5));
+        expect(find.bySemanticsLabel('Cambiar tu avatar'), findsNothing);
+        await tester.tap(find.byType(RoomAvatar).last);
         await tester.pumpAndSettle();
         expect(find.text('Elige tu avatar'), findsNothing);
       });

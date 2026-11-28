@@ -9,6 +9,8 @@ abstract final class AppIcons {
 
   /// arrow-left
   static const IconData arrowLeft = IconData(57416, fontFamily: _family);
+  /// bell
+  static const IconData bell = IconData(57433, fontFamily: _family);
   /// book-open
   static const IconData bookOpen = IconData(57439, fontFamily: _family);
   /// check
@@ -27,6 +29,10 @@ abstract final class AppIcons {
   static const IconData copy = IconData(57502, fontFamily: _family);
   /// door-open
   static const IconData doorOpen = IconData(58326, fontFamily: _family);
+  /// eye
+  static const IconData eye = IconData(57530, fontFamily: _family);
+  /// eye-off
+  static const IconData eyeOff = IconData(57531, fontFamily: _family);
   /// grip-vertical
   static const IconData gripVertical = IconData(57579, fontFamily: _family);
   /// house
@@ -39,16 +45,22 @@ abstract final class AppIcons {
   static const IconData listChecks = IconData(57808, fontFamily: _family);
   /// list-plus
   static const IconData listPlus = IconData(57919, fontFamily: _family);
+  /// lock
+  static const IconData lock = IconData(57611, fontFamily: _family);
   /// log-in
   static const IconData logIn = IconData(57613, fontFamily: _family);
   /// log-out
   static const IconData logOut = IconData(57614, fontFamily: _family);
+  /// mail
+  static const IconData mail = IconData(57615, fontFamily: _family);
   /// message-square
   static const IconData messageSquare = IconData(57623, fontFamily: _family);
   /// message-square-off
   static const IconData messageSquareOff = IconData(58737, fontFamily: _family);
   /// moon
   static const IconData moon = IconData(57630, fontFamily: _family);
+  /// music
+  static const IconData music = IconData(57634, fontFamily: _family);
   /// panel-right-close
   static const IconData panelRightClose = IconData(58418, fontFamily: _family);
   /// panel-right-open
@@ -65,14 +77,22 @@ abstract final class AppIcons {
   static const IconData qrCode = IconData(57823, fontFamily: _family);
   /// refresh-cw
   static const IconData refreshCw = IconData(57669, fontFamily: _family);
+  /// reply
+  static const IconData reply = IconData(57898, fontFamily: _family);
   /// rotate-ccw
   static const IconData rotateCcw = IconData(57672, fontFamily: _family);
   /// scan-qr-code
   static const IconData scanQrCode = IconData(58870, fontFamily: _family);
   /// send
   static const IconData send = IconData(57682, fontFamily: _family);
+  /// settings
+  static const IconData settings = IconData(57684, fontFamily: _family);
+  /// skip-back
+  static const IconData skipBack = IconData(57695, fontFamily: _family);
   /// skip-forward
   static const IconData skipForward = IconData(57696, fontFamily: _family);
+  /// smile-plus
+  static const IconData smilePlus = IconData(58113, fontFamily: _family);
   /// sun
   static const IconData sun = IconData(57720, fontFamily: _family);
   /// timer

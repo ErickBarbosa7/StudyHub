@@ -1,3 +1,4 @@
+import '../../ui/widgets/custom_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -312,9 +313,7 @@ class _TaskListState extends ConsumerState<TaskList> {
       if (next.error != null && next.error != previous?.error) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(next.error!)));
+          showAppMessage(context, next.error!, error: true);
           ref.read(taskProvider.notifier).clearError();
         });
       }

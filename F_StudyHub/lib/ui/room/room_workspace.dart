@@ -12,6 +12,7 @@ import '../widgets/pomodoro_timer.dart';
 import '../widgets/task_list.dart';
 import 'room_header.dart';
 import 'room_widgets.dart';
+import 'spotify_now_playing.dart';
 
 enum _Section { focus, tasks, chat }
 
@@ -373,6 +374,8 @@ class _RoomWorkspaceState extends ConsumerState<RoomWorkspace> {
             ],
           ),
         ),
+        // Spotify en móvil: mini reproductor sobre la navegación (spec 005).
+        const SpotifyMiniPlayer(),
         _BottomNav(
           tabs: tabs,
           current: tabs[index],

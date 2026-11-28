@@ -63,7 +63,7 @@ class LandingTagline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      'Estudia y concéntrate en equipo.',
+      'Organízate y concéntrate en equipo.',
       style: TextStyle(
         color: context.colors.muted,
         fontSize: math.min(30, math.max(20, width / 14)),

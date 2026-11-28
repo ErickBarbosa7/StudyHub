@@ -136,6 +136,12 @@ B_StudyHub/src/
 
 Todos los eventos deben estar tipados mediante Interfaces en TypeScript en el backend y Clases en Dart.
 
+##### Identidad (spec 001)
+
+- El handshake exige `auth: { token: <accessToken JWT> }`; sin token válido la conexión se rechaza con `unauthorized` y el cliente renueva el token y reintenta.
+- **El servidor usa siempre `socket.data.userId` (del token)**. Los campos `userId`, `senderId` y `hostId` que el cliente aún manda en los payloads se ignoran.
+- REST de identidad: `POST /api/auth/guest | refresh | register | login | logout | merge-guest`, `GET /api/me`, `GET /api/me/rooms`. `POST /api/rooms` y `DELETE /api/rooms/:roomId` requieren `Authorization: Bearer`.
+
 ##### Dominio: Salas (Rooms)
 
 - *(REST HTTP)* `POST /api/rooms` -> Crea sala, retorna `roomId` único (alfabeto sin caracteres ambiguos I/0/O).
@@ -147,16 +153,23 @@ Todos los eventos deben estar tipados mediante Interfaces en TypeScript en el ba
 
 **Avatares por defecto:** al hacer `join_room` el servidor asigna a cada usuario un `avatarSeed` de `AVATAR_SEEDS` que nadie más de esa sala esté usando (al azar entre las libres; si se agotan las 23, usa el `userId`, que es único). Prioridad al entrar: **1)** la `avatarSeed` que manda el cliente, si es válida y está libre, **2)** la que ya tenía en `usersByRoom` (F5, reconexión dentro del periodo de gracia), **3)** una libre al azar. Al salir del mapa su seed queda libre. Sigue sin guardarse en Mongo: la elección vive en el dispositivo (pref `avatar_seed`) y viaja con el `join_room`, así que el servidor solo la valida. El cliente dibuja el avatar en el dispositivo con `avatarSvg(seed)` (estilo Sprouts de DiceBear, CC0, sin peticiones de red).
 - *(Pendiente)* Con las 23 macetas consumidas no queda nada libre: no hay límite de personas por sala, así que en salas muy grandes el selector se queda sin opciones. Valorar un tope de participantes más adelante.
+- *(Emite Cliente)* `set_name`: `{ roomId, name }` -> Cambia el nombre visible (1–15 caracteres) del usuario del token; responde con `room_users_update`.
 - *(Emite Servidor)* `kicked`: `{ roomId: string }` -> Solo al usuario expulsado.
+- *(REST + Emite Servidor)* `PATCH /api/rooms/:roomId` `{ name?, shortBreakMinutes? (1–60), longBreakMinutes? (1–90) }` (solo dueño) -> emite `room_updated` con la sala completa; el Pomodoro usa esos descansos.
+- *(Emite Servidor)* `room_deleted`: `{ roomId }` -> Broadcast a sala cuando el dueño la borra con `DELETE /api/rooms/:roomId`; el cliente cierra la sesión de sala.
+- *(Ciclo de vida, spec 001)* Las salas ya no se borran al quedar vacías: las de cuenta (`persistent: true`) se conservan; las de invitado caducan tras 7 días sin actividad (cualquier evento con `roomId` aplaza `expireAt`).
 - *(Emite Servidor)* `user_kicked`: `{ userId: string, userName: string }` -> Broadcast a sala completa.
 - *(Manejo disconnect)* En `disconnect`: el socket se remueve automáticamente de todas las salas.
 
 ##### Dominio: Chat
 
-- *(Emite Cliente)* `send_message`: `{ roomId, senderId, text }`. -> El backend guarda en DB y emite `new_message` a la sala.
+- *(Emite Cliente)* `send_message`: `{ roomId, text, replyToId? }`. -> El backend guarda en DB y emite `new_message` a la sala. Con `replyToId` de un mensaje de la misma sala guarda una copia de la cita en `replyTo` (texto truncado a 120); si no es válido se ignora. Si el texto tiene un enlace de YouTube/Spotify, resuelve la vista previa en segundo plano (spec 003).
+- *(Emite Servidor)* `message_preview`: `{ roomId, messageId, linkPreview: { provider, url, title, author?, thumbnailUrl? } }` -> Broadcast a sala cuando la vista previa está lista.
+- *(Emite Cliente)* `clear_chat`: `{ roomId }` -> Solo el dueño de la sala; borra todos los mensajes.
+- *(Emite Servidor)* `chat_cleared`: `{ roomId }` -> Broadcast a sala; el cliente vacía el chat.
 - *(Emite Cliente)* `get_chat_history`: `{ roomId }`.
 - *(Emite Servidor)* `chat_history`: `ChatMessage[]` -> Solo al socket que lo solicitó.
-- *(Emite Servidor)* `new_message`: `{ id, roomId, senderId, senderName, text, timestamp, reactions }` -> Broadcast a sala.
+- *(Emite Servidor)* `new_message`: `{ id, roomId, senderId, senderName, text, timestamp, reactions, replyTo?, linkPreview? }` -> Broadcast a sala.
 - *(Emite Cliente)* `toggle_reaction`: `{ roomId, messageId, userId, emoji }`. -> Solo acepta emojis de `ALLOWED_REACTIONS` (🚀 🔥 🍅), un `messageId` válido de esa sala y un `userId` que esté en ella. Alterna la reacción del usuario con operaciones atómicas de Mongo (`$pull` / `$addToSet` / `$push`) y limpia los emojis que quedan sin usuarios. Como solo se admite una reacción por usuario y mensaje, al añadir primero lo saca de los otros emojis del mensaje: elegir uno nuevo **mueve** el anterior en vez de acumularlo. Tocar el emoji que ya tiene lo quita. El `$` posicional de `$pull` solo toca el primer elemento, así que esa limpieza se repite en bucle (con tope `ALLOWED_REACTIONS.length`) hasta que no queden; de paso, los mensajes guardados con duplicados de antes se van corrigiendo solos.
 - *(Emite Servidor)* `message_reactions`: `{ roomId, messageId, reactions: [{ emoji, userIds }] }` -> Broadcast a sala con el estado completo de ese mensaje (el cliente reemplaza, no suma).
 - *(Emite Cliente)* `typing`: `{ roomId, userId, isTyping: boolean }`. -> Efímero: no se guarda.
@@ -190,16 +203,22 @@ Todos los eventos deben estar tipados mediante Interfaces en TypeScript en el ba
 | `leave_room` | EMIT | HANDLED (roomHandler) |
 | `kick_user` | EMIT | HANDLED (roomHandler) |
 | `set_avatar` | EMIT | HANDLED (roomHandler) |
+| `set_name` | EMIT | HANDLED (roomHandler) |
 | `disconnect` | auto | HANDLED (roomHandler + index) |
 | `room_users_update` | -- | EMIT (broadcast sala) |
 | `kicked` | -- | EMIT (solo expulsado) |
 | `user_kicked` | -- | EMIT (broadcast sala) |
+| `room_updated` | -- | EMIT (broadcast sala) |
+| `room_deleted` | -- | EMIT (broadcast sala) |
 | `send_message` | EMIT | HANDLED (chatHandler) |
 | `get_chat_history` | EMIT | HANDLED (chatHandler) |
 | `chat_history` | -- | EMIT (solo requestor) |
 | `new_message` | -- | EMIT (broadcast sala) |
 | `toggle_reaction` | EMIT | HANDLED (chatHandler) |
 | `message_reactions` | -- | EMIT (broadcast sala) |
+| `message_preview` | -- | EMIT (broadcast sala) |
+| `clear_chat` | EMIT | HANDLED (chatHandler, solo dueño) |
+| `chat_cleared` | -- | EMIT (broadcast sala) |
 | `typing` | EMIT | HANDLED (chatHandler) |
 | `user_typing` | -- | EMIT (sala, sin el emisor) |
 | `add_task` | EMIT | HANDLED (taskHandler) |

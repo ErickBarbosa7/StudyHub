@@ -198,17 +198,17 @@ class AppColors extends ThemeExtension<AppColors> {
     bg: Color(0xFFFAF8F4),
     surface: Color(0xFFFFFFFF),
     ink: Color(0xFF24282A),
-    muted: Color(0xFF6F7678),
+    muted: Color(0xFF62696B),
     line: Color(0xFFE7E4DC),
     track: Color(0xFFF1EEE7),
     ringTrack: Color(0xFFE8E5DC),
     disabled: Color(0xFFCFCDC5),
-    study: Color(0xFF0A87A3),
+    study: Color(0xFF077C96),
     studySoft: Color(0xFFD9F2F7),
     rest: Color(0xFF16A34A),
     restSoft: Color(0xFFDCF7E4),
     restInk: Color(0xFF0F7A36),
-    longRest: Color(0xFF0EA5E9),
+    longRest: Color(0xFF0284C7),
     longRestSoft: Color(0xFFDCF2FD),
     error: Color(0xFFDC2F3F),
     errorSoft: Color(0xFFFDE4E6),
@@ -217,17 +217,17 @@ class AppColors extends ThemeExtension<AppColors> {
     onAccent: Color(0xFFFFFFFF),
     snackBg: Color(0xFF24282A),
     snackText: Color(0xFFF4F3EE),
-    shadow: Color(0x260A87A3),
-    helpFg: Color(0xFFD97706),
+    shadow: Color(0x26077C96),
+    helpFg: Color(0xFFB45309),
     helpSoft: Color(0xFFFFEFD0),
     helpLine: Color(0xFFF8D68E),
     themeFg: Color(0xFF6D3BE8),
     themeSoft: Color(0xFFEDE7FF),
     themeLine: Color(0xFFD8CCFB),
-    taskFg: Color(0xFF0A87A3),
+    taskFg: Color(0xFF077C96),
     taskSoft: Color(0xFFD9F2F7),
     taskLine: Color(0xFFB3E1EB),
-    chatFg: Color(0xFF0A87A3),
+    chatFg: Color(0xFF077C96),
     chatSoft: Color(0xFFD9F2F7),
     chatLine: Color(0xFFB3E1EB),
     brand: Color(0xFFF5F1EA),
@@ -271,6 +271,89 @@ class AppColors extends ThemeExtension<AppColors> {
     chatSoft: Color(0xFF0F3A44),
     chatLine: Color(0xFF1D5565),
     brand: Color(0xFF1B2124),
+  );
+
+  /// Paleta "Negra" (spec 005): negro neutro, sin el tinte azulado de
+  /// [dark]. Acentos cian iguales a la oscura.
+  static const black = AppColors(
+    bg: Color(0xFF0B0B0C),
+    surface: Color(0xFF161618),
+    ink: Color(0xFFF2F2F3),
+    muted: Color(0xFFA6A6AD),
+    line: Color(0xFF2A2A2E),
+    track: Color(0xFF1E1E21),
+    ringTrack: Color(0xFF26262A),
+    disabled: Color(0xFF5A5A61),
+    study: Color(0xFF38D0E8),
+    studySoft: Color(0xFF0D2C33),
+    rest: Color(0xFF4ADE80),
+    restSoft: Color(0xFF102A1B),
+    restInk: Color(0xFFA6EBC3),
+    longRest: Color(0xFF7DD3FC),
+    longRestSoft: Color(0xFF0F2C3E),
+    error: Color(0xFFFF6B78),
+    errorSoft: Color(0xFF341A1D),
+    errorLine: Color(0xFF55282D),
+    sageMid: Color(0xFF22A9C2),
+    onAccent: Color(0xFF04262D),
+    snackBg: Color(0xFFF2F2F3),
+    snackText: Color(0xFF0B0B0C),
+    shadow: Color(0x99000000),
+    helpFg: Color(0xFFFFB84D),
+    helpSoft: Color(0xFF35280B),
+    helpLine: Color(0xFF574214),
+    themeFg: Color(0xFFB79BFF),
+    themeSoft: Color(0xFF251D45),
+    themeLine: Color(0xFF3D3270),
+    taskFg: Color(0xFF38D0E8),
+    taskSoft: Color(0xFF0D2C33),
+    taskLine: Color(0xFF1B4E5B),
+    chatFg: Color(0xFF38D0E8),
+    chatSoft: Color(0xFF0D2C33),
+    chatLine: Color(0xFF1B4E5B),
+    brand: Color(0xFF111113),
+  );
+
+  /// Paleta "Vino" (spec 005): fondos rojo muy oscuro y acento rosa.
+  /// El error pasa a naranja para no confundirse con el acento rojo; los
+  /// descansos conservan verde y ámbar para seguir distinguiendo cada fase.
+  static const wine = AppColors(
+    bg: Color(0xFF1A0B0E),
+    surface: Color(0xFF281317),
+    ink: Color(0xFFF7EAEB),
+    muted: Color(0xFFCBA7AC),
+    line: Color(0xFF41202A),
+    track: Color(0xFF34191F),
+    ringTrack: Color(0xFF3D1E25),
+    disabled: Color(0xFF6F4A51),
+    study: Color(0xFFFF7A8A),
+    studySoft: Color(0xFF4A1A24),
+    rest: Color(0xFF7EE0A1),
+    restSoft: Color(0xFF173020),
+    restInk: Color(0xFFB7F0CB),
+    longRest: Color(0xFFF7C177),
+    longRestSoft: Color(0xFF3E2B12),
+    error: Color(0xFFFF9A5C),
+    errorSoft: Color(0xFF412313),
+    errorLine: Color(0xFF6B3A1F),
+    sageMid: Color(0xFFE2566B),
+    onAccent: Color(0xFF2A0910),
+    snackBg: Color(0xFFF7EAEB),
+    snackText: Color(0xFF1A0B0E),
+    shadow: Color(0x99000000),
+    helpFg: Color(0xFFFFC266),
+    helpSoft: Color(0xFF3E2A0E),
+    helpLine: Color(0xFF5E4218),
+    themeFg: Color(0xFFFFB3C1),
+    themeSoft: Color(0xFF47202D),
+    themeLine: Color(0xFF6C3044),
+    taskFg: Color(0xFFFF7A8A),
+    taskSoft: Color(0xFF4A1A24),
+    taskLine: Color(0xFF6E2A37),
+    chatFg: Color(0xFFFF7A8A),
+    chatSoft: Color(0xFF4A1A24),
+    chatLine: Color(0xFF6E2A37),
+    brand: Color(0xFF220E12),
   );
 
   /// Colores de la sala por modo de reloj. Para pintar el dial según la fase.
@@ -542,9 +625,38 @@ abstract final class AppType {
 // THEME
 // ═════════════════════════════════════════════════════════════
 
-ThemeData buildTheme([Brightness brightness = Brightness.light]) {
+/// Paletas elegibles en Configuración → Apariencia (spec 005).
+enum AppPalette {
+  auto('Automática', 'Blanca o negra según tu dispositivo'),
+  white('Blanca', 'Clara y limpia'),
+  black('Negra', 'Oscura, ideal de noche'),
+  wine('Vino', 'Rojos oscuros');
 
-  final c = brightness == Brightness.dark ? AppColors.dark : AppColors.light;
+  const AppPalette(this.label, this.description);
+
+  final String label;
+  final String description;
+
+  /// Colores de la paleta (en automática, los de la claridad dada).
+  AppColors colors([Brightness brightness = Brightness.light]) => switch (this) {
+    AppPalette.white => AppColors.light,
+    AppPalette.black => AppColors.black,
+    AppPalette.wine => AppColors.wine,
+    AppPalette.auto => brightness == Brightness.dark ? AppColors.black : AppColors.light,
+  };
+}
+
+/// Tema de una paleta concreta.
+ThemeData buildPaletteTheme(AppPalette palette, [Brightness brightness = Brightness.light]) {
+  final c = palette.colors(brightness);
+  final b = identical(c, AppColors.light) ? Brightness.light : Brightness.dark;
+  return _buildTheme(b, c);
+}
+
+ThemeData buildTheme([Brightness brightness = Brightness.light]) =>
+    _buildTheme(brightness, brightness == Brightness.dark ? AppColors.dark : AppColors.light);
+
+ThemeData _buildTheme(Brightness brightness, AppColors c) {
 
   final ColorScheme colorScheme = ColorScheme(
     brightness: brightness,

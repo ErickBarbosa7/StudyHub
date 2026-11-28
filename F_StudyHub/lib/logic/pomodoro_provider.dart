@@ -1,3 +1,6 @@
+import '../data/services/browser_notifications.dart';
+import 'preferences_provider.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riverpod;
 import 'package:flutter_riverpod/legacy.dart'
@@ -76,6 +79,7 @@ class PomodoroNotifier extends StateNotifier<PomodoroState> {
         // de verdad) sobrescribirá estos valores con el timer_tick real.
         state = const PomodoroState();
         _seenPhaseSeq = null;
+        _updateTabTitle();
       }
     });
 
@@ -112,6 +116,7 @@ class PomodoroNotifier extends StateNotifier<PomodoroState> {
             ? false
             : (finishedAtZero || state.isFinished),
       );
+      _updateTabTitle();
 
       // Respaldo por si se perdió `pomodoro_finished` (app en segundo plano o
       // reconexión): el tick trae la fase terminada y su número.
@@ -160,7 +165,50 @@ class PomodoroNotifier extends StateNotifier<PomodoroState> {
     _roomProvider
         .read(soundProvider.notifier)
         .playPomodoroFinishedSound(focusFinished: finishedMode == kModeFocus);
+    _alertPhaseEnd(focusFinished: finishedMode == kModeFocus);
     state = state.copyWith(isFinished: true, finishedMode: finishedMode);
+  }
+
+  /// Vibración y aviso del navegador al terminar una fase (spec 004).
+  void _alertPhaseEnd({required bool focusFinished}) {
+    final prefs = _roomProvider.read(preferencesProvider);
+    if (prefs.vibrate) {
+      if (kIsWeb) {
+        BrowserNotifications.vibrate();
+      } else {
+        HapticFeedback.vibrate();
+      }
+    }
+    // El aviso solo tiene sentido si la pestaña no está a la vista.
+    if (prefs.browserNotifications && BrowserNotifications.pageHidden) {
+      BrowserNotifications.show(
+        focusFinished ? 'Tiempo de descansar' : 'Fin del descanso',
+        focusFinished
+            ? 'Terminó tu bloque de enfoque en StudyHub.'
+            : 'Vuelve a la sala para seguir con tu enfoque.',
+      );
+    }
+  }
+
+  String? _lastTitle;
+
+  /// Tiempo restante en el título de la pestaña (web) mientras el reloj corre.
+  void _updateTabTitle() {
+    if (!kIsWeb) return;
+    final show = _roomProvider.read(preferencesProvider).timerInTabTitle &&
+        _roomId != null &&
+        state.isRunning;
+    String title = 'StudyHub';
+    if (show) {
+      final m = (state.timeRemaining ~/ 60).toString().padLeft(2, '0');
+      final s = (state.timeRemaining % 60).toString().padLeft(2, '0');
+      title = '$m:$s · ${state.isBreak ? 'Descanso' : 'Enfoque'} — StudyHub';
+    }
+    if (title == _lastTitle) return;
+    _lastTitle = title;
+    SystemChrome.setApplicationSwitcherDescription(
+      ApplicationSwitcherDescription(label: title),
+    );
   }
 
   final WebSocketService _socketService;

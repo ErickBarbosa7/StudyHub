@@ -22,7 +22,7 @@ class _Step {
 }
 
 const _welcome = _Step(
-  title: 'Estudia solo o en equipo',
+  title: 'Organízate solo o en equipo',
   message:
       'StudyHub reúne en una sala un reloj Pomodoro compartido, una lista '
       'de tareas y un chat. Todo se sincroniza al instante.',
@@ -40,7 +40,8 @@ const _join = _Step(
 const _modes = _Step(
   title: 'Elige cómo trabajar',
   message:
-      'Estudio, descanso corto (5 min) o descanso largo (15 min). Elige el '
+      'Enfoque, descanso corto o descanso largo (el dueño de la sala elige '
+      'cuánto duran los descansos). Elige el '
       'modo y la duración, y pulsa Iniciar: el reloj corre igual para todos.',
   preview: _Preview.modes,
 );
@@ -48,7 +49,7 @@ const _modes = _Step(
 const _controls = _Step(
   title: 'Los descansos llegan solos',
   message:
-      'Al terminar el estudio se prepara un descanso, en pausa hasta que '
+      'Al terminar el enfoque se prepara un descanso, en pausa hasta que '
       'pulses Iniciar. Cada 4 rondas toca uno largo. Con la flecha '
       'Siguiente pasas a la otra fase antes de tiempo.',
   preview: _Preview.controls,
@@ -66,7 +67,7 @@ const _tasks = _Step(
 const _chat = _Step(
   title: 'Chat, solo si lo necesitas',
   message:
-      'Habla con tu equipo sin salir de la sala. ¿Estudias solo? Oculta el '
+      'Habla con tu equipo sin salir de la sala. ¿Trabajas solo? Oculta el '
       'chat con su botón (en laptop, el de la tarjeta del chat; en tablet, el '
       'de arriba) y las tareas ocupan el espacio. En laptop queda un riel para '
       'volver a abrirlo, con los mensajes sin leer.',
@@ -351,7 +352,7 @@ class _PreviewView extends StatelessWidget {
           Expanded(
             child: _Tile(
               icon: AppIcons.bookOpen,
-              label: 'Estudio',
+              label: 'Enfoque',
               detail: '5 a 180 min',
               accent: c.study,
               soft: c.studySoft,

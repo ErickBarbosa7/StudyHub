@@ -1,12 +1,21 @@
 import { isValidObjectId } from 'mongoose';
 import type { Server, Socket } from 'socket.io';
-import { MessageModel } from '../models/Message.js';
+import { MessageModel, REPLY_SNIPPET_LENGTH } from '../models/Message.js';
+import {
+  findPreviewableLink,
+  getLinkPreview,
+  type LinkPreview,
+} from '../services/linkPreview.js';
 import { getRoomUserName } from './roomHandler.js';
+import { RoomModel } from '../models/Room.js';
 
 interface SendMessagePayload {
   roomId: string;
-  senderId: string;
+  /** Ignorado: el servidor usa la identidad del token. */
+  senderId?: string;
   text: string;
+  /** Mensaje al que se responde (opcional). Se valida que sea de la misma sala. */
+  replyToId?: string;
 }
 
 interface JoinRoomPayload {
@@ -16,13 +25,15 @@ interface JoinRoomPayload {
 interface ToggleReactionPayload {
   roomId: string;
   messageId: string;
-  userId: string;
+  /** Ignorado: se usa la identidad del token. */
+  userId?: string;
   emoji: string;
 }
 
 interface TypingPayload {
   roomId: string;
-  userId: string;
+  /** Ignorado: se usa la identidad del token. */
+  userId?: string;
   isTyping: boolean;
 }
 
@@ -39,6 +50,8 @@ export interface ChatMessage {
   text: string;
   timestamp: string;
   reactions: ChatReaction[];
+  replyTo?: { messageId: string; senderName: string; text: string };
+  linkPreview?: LinkPreview;
 }
 
 export const ALLOWED_REACTIONS: readonly string[] = ['🚀', '🔥', '🍅'];
@@ -68,6 +81,14 @@ function mapToChatMessage(
     text: string;
     timestamp: Date;
     reactions?: { emoji: string; userIds: string[] }[];
+    replyTo?: { messageId: string; senderName: string; text: string } | null;
+    linkPreview?: {
+      provider: string;
+      url: string;
+      title: string;
+      author?: string | null;
+      thumbnailUrl?: string | null;
+    } | null;
   },
 ): ChatMessage {
   return {
@@ -78,6 +99,16 @@ function mapToChatMessage(
     text: message.text,
     timestamp: message.timestamp.toISOString(),
     reactions: mapReactions(message.reactions),
+    ...(message.replyTo
+      ? {
+          replyTo: {
+            messageId: message.replyTo.messageId,
+            senderName: message.replyTo.senderName,
+            text: message.replyTo.text,
+          },
+        }
+      : {}),
+    ...(message.linkPreview ? { linkPreview: toLinkPreview(message.linkPreview) } : {}),
   };
 }
 
@@ -157,13 +188,47 @@ async function toggleReaction(
   return message ? mapReactions(message.reactions) : null;
 }
 
+function toLinkPreview(raw: {
+  provider: string;
+  url: string;
+  title: string;
+  author?: string | null;
+  thumbnailUrl?: string | null;
+}): LinkPreview {
+  return {
+    provider: raw.provider === 'spotify' ? 'spotify' : 'youtube',
+    url: raw.url,
+    title: raw.title,
+    ...(raw.author ? { author: raw.author } : {}),
+    ...(raw.thumbnailUrl ? { thumbnailUrl: raw.thumbnailUrl } : {}),
+  };
+}
+
+async function attachPreview(
+  io: Server,
+  roomId: string,
+  messageId: string,
+  url: URL,
+  provider: LinkPreview['provider'],
+): Promise<void> {
+  try {
+    const preview = await getLinkPreview(url, provider);
+    if (!preview) return;
+    const updated = await MessageModel.updateOne({ _id: messageId, roomId }, { linkPreview: preview });
+    if (updated.matchedCount === 0) return;
+    io.to(roomId).emit('message_preview', { roomId, messageId, linkPreview: preview });
+  } catch (error) {
+    console.error('[chat] Error generando vista previa:', error);
+  }
+}
+
 export function registerChatHandler(io: Server, socket: Socket): void {
   socket.on('send_message', async (payload: SendMessagePayload) => {
-    const { roomId, senderId, text } = payload;
+    const { roomId, text, replyToId } = payload ?? {};
+    const senderId = socket.data.userId as string;
 
     if (
       !roomId ||
-      !senderId ||
       typeof text !== 'string' ||
       text.trim() === '' ||
       text.trim().length > MAX_MESSAGE_LENGTH
@@ -171,29 +236,54 @@ export function registerChatHandler(io: Server, socket: Socket): void {
       return;
     }
 
-    const senderName = getRoomUserName(roomId, senderId) ?? senderId;
+    // Solo quien está en la sala puede escribir en ella.
+    const senderName = getRoomUserName(roomId, senderId);
+    if (senderName === undefined) return;
 
     try {
+      // Un replyToId inexistente o de otra sala se ignora: mensaje normal.
+      let replyTo: { messageId: string; senderName: string; text: string } | undefined;
+      if (typeof replyToId === 'string' && isValidObjectId(replyToId)) {
+        const original = await MessageModel.findOne(
+          { _id: replyToId, roomId },
+          { senderName: 1, text: 1 },
+        ).lean();
+        if (original) {
+          replyTo = {
+            messageId: replyToId,
+            senderName: original.senderName,
+            text: original.text.slice(0, REPLY_SNIPPET_LENGTH),
+          };
+        }
+      }
+
       const message = await MessageModel.create({
         roomId,
         senderId,
         senderName,
         text: text.trim(),
         timestamp: new Date(),
+        ...(replyTo ? { replyTo } : {}),
       });
       io.to(roomId).emit('new_message', mapToChatMessage(message));
+
+      // La vista previa no frena el envío: llega después con message_preview.
+      const link = findPreviewableLink(message.text);
+      if (link) {
+        void attachPreview(io, roomId, String(message._id), link.url, link.provider);
+      }
     } catch (error) {
       console.error('[chat] Error al guardar el mensaje:', error);
     }
   });
 
   socket.on('toggle_reaction', async (payload: ToggleReactionPayload) => {
-    const { roomId, messageId, userId, emoji } = payload ?? {};
+    const { roomId, messageId, emoji } = payload ?? {};
+    const userId = socket.data.userId as string;
 
     if (
       !roomId ||
       !messageId ||
-      !userId ||
       !isValidObjectId(messageId) ||
       !ALLOWED_REACTIONS.includes(emoji) ||
       getRoomUserName(roomId, userId) === undefined
@@ -216,8 +306,9 @@ export function registerChatHandler(io: Server, socket: Socket): void {
 
   // Efímero: no se guarda. Va a todos menos a quien escribe.
   socket.on('typing', (payload: TypingPayload) => {
-    const { roomId, userId, isTyping } = payload ?? {};
-    if (!roomId || !userId || typeof isTyping !== 'boolean') return;
+    const { roomId, isTyping } = payload ?? {};
+    const userId = socket.data.userId as string;
+    if (!roomId || typeof isTyping !== 'boolean') return;
 
     const userName = getRoomUserName(roomId, userId);
     if (userName === undefined) return;
@@ -236,6 +327,21 @@ export function registerChatHandler(io: Server, socket: Socket): void {
     void sendHistory(socket, roomId).catch((error) => {
       console.error('[chat] Error al cargar historial:', error);
     });
+  });
+
+  // Vaciar el chat para todos: solo el dueño de la sala (spec 003).
+  socket.on('clear_chat', async (payload: JoinRoomPayload) => {
+    const roomId = payload?.roomId;
+    if (!roomId) return;
+    try {
+      const room = await RoomModel.findOne({ roomId }, { hostId: 1 }).lean();
+      if (!room || room.hostId !== socket.data.userId) return;
+      await MessageModel.deleteMany({ roomId });
+      io.to(roomId).emit('chat_cleared', { roomId });
+      console.log(`[chat] Chat de la sala ${roomId} vaciado por su dueño`);
+    } catch (error) {
+      console.error('[chat] Error al vaciar el chat:', error);
+    }
   });
 
   socket.on('get_chat_history', (payload: JoinRoomPayload) => {

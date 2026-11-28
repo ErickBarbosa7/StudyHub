@@ -1,10 +1,12 @@
 import type { Server, Socket } from 'socket.io';
+import { RoomModel } from '../models/Room.js';
 
 export type PomodoroStatus = 'RUNNING' | 'PAUSED';
 export type PomodoroMode = 'FOCUS' | 'SHORT_BREAK' | 'LONG_BREAK';
 export type PomodoroAction = 'START' | 'PAUSE' | 'RESET' | 'SKIP' | 'SET_MODE';
 
 interface PomodoroSession {
+  roomId: string;
   timeRemaining: number;
   totalSeconds: number;
   status: PomodoroStatus;
@@ -62,6 +64,7 @@ function getSession(roomId: string): PomodoroSession {
   let session = sessions.get(roomId);
   if (!session) {
     session = {
+      roomId,
       timeRemaining: DEFAULT_POMODORO_SECONDS,
       totalSeconds: DEFAULT_POMODORO_SECONDS,
       status: 'PAUSED',
@@ -86,12 +89,38 @@ function clearSessionTimer(roomId: string): void {
   }
 }
 
+// Descansos configurados por el dueño de cada sala (spec 004). Sin entrada:
+// los valores por defecto.
+const roomBreaks = new Map<string, { shortSeconds: number; longSeconds: number }>();
+
+/**
+ * Fija los descansos de una sala. Si el reloj está en pausa en ese descanso,
+ * se ajusta ya para que el cambio se vea sin esperar a la siguiente fase.
+ */
+export function setRoomBreaks(
+  io: Server,
+  roomId: string,
+  shortMinutes: number,
+  longMinutes: number,
+): void {
+  roomBreaks.set(roomId, { shortSeconds: shortMinutes * 60, longSeconds: longMinutes * 60 });
+  const session = sessions.get(roomId);
+  if (session && session.status === 'PAUSED' && session.mode !== 'FOCUS') {
+    const seconds = secondsForMode(session, session.mode);
+    if (session.timeRemaining === session.totalSeconds) session.timeRemaining = seconds;
+    else session.timeRemaining = Math.min(session.timeRemaining, seconds);
+    session.totalSeconds = seconds;
+    emitTick(io, roomId);
+  }
+}
+
 function secondsForMode(session: PomodoroSession, mode: PomodoroMode): number {
+  const breaks = roomBreaks.get(session.roomId);
   switch (mode) {
     case 'SHORT_BREAK':
-      return SHORT_BREAK_SECONDS;
+      return breaks?.shortSeconds ?? SHORT_BREAK_SECONDS;
     case 'LONG_BREAK':
-      return LONG_BREAK_SECONDS;
+      return breaks?.longSeconds ?? LONG_BREAK_SECONDS;
     default:
       return session.focusSeconds;
   }
@@ -268,12 +297,23 @@ export function registerPomodoroHandler(io: Server, socket: Socket): void {
     const { roomId } = payload;
     if (!roomId) return;
 
-    const session = getSession(roomId);
-    socket.emit('timer_tick', tickPayload(roomId, session));
+    void (async () => {
+      // Primera vez que se ve la sala en este proceso: cargar sus descansos.
+      if (!roomBreaks.has(roomId)) {
+        const room = await RoomModel.findOne(
+          { roomId },
+          { shortBreakMinutes: 1, longBreakMinutes: 1 },
+        ).lean().catch(() => null);
+        if (room) setRoomBreaks(io, roomId, room.shortBreakMinutes ?? 5, room.longBreakMinutes ?? 15);
+      }
+      const session = getSession(roomId);
+      socket.emit('timer_tick', tickPayload(roomId, session));
+    })();
   });
 }
 
 export function cleanupPomodoroSession(roomId: string): void {
   clearSessionTimer(roomId);
   sessions.delete(roomId);
+  roomBreaks.delete(roomId);
 }

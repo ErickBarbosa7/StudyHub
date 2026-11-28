@@ -1,4 +1,6 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +10,7 @@ import 'package:studyhub/data/models/message_model.dart';
 import 'package:studyhub/data/models/room_model.dart';
 import 'package:studyhub/data/models/user_model.dart';
 import 'package:studyhub/data/services/api_service.dart';
+import 'package:studyhub/data/services/sound_service.dart';
 import 'package:studyhub/data/services/websocket_service.dart';
 import 'package:studyhub/logic/chat_provider.dart';
 import 'package:studyhub/logic/room_provider.dart';
@@ -43,6 +46,15 @@ class _FakeWebSocketService extends WebSocketService {
   ];
 }
 
+/// Sin plugin de audio en tests: los sonidos no hacen nada.
+class _SilentSoundNotifier extends SoundNotifier {
+  @override
+  Future<void> playChatMessageSound() async {}
+
+  @override
+  Future<void> playTaskNotificationSound() async {}
+}
+
 class _TestRoomNotifier extends RoomNotifier {
   _TestRoomNotifier(super.ref, super.api, super.socket, RoomState initial) {
     state = initial;
@@ -72,6 +84,7 @@ Future<(ProviderContainer, _FakeWebSocketService)> _container() async {
   final container = ProviderContainer(
     overrides: [
       socketServiceProvider.overrideWithValue(socket),
+      soundProvider.overrideWith((ref) => _SilentSoundNotifier()),
       roomProvider.overrideWith(
         (ref) => _TestRoomNotifier(
           ref,
@@ -258,6 +271,7 @@ void main() {
           ProviderScope(
             overrides: [
               socketServiceProvider.overrideWithValue(socket),
+      soundProvider.overrideWith((ref) => _SilentSoundNotifier()),
               roomProvider.overrideWith(
                 (ref) => _TestRoomNotifier(
                   ref,
@@ -296,6 +310,163 @@ void main() {
         );
         await tester.pump();
       }
+
+      testWidgets('mantener presionado abre menú y Copiar copia el texto', (tester) async {
+        await pumpChat(tester);
+        String? copied;
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (call) async {
+            if (call.method == 'Clipboard.setData') {
+              copied = (call.arguments as Map)['text'] as String;
+            }
+            return null;
+          },
+        );
+        addTearDown(() => tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null));
+
+        await tester.longPress(find.text('Vamos con todo'));
+        await tester.pumpAndSettle();
+        expect(find.text('Copiar'), findsOneWidget);
+        expect(find.text('Reaccionar'), findsOneWidget);
+
+        await tester.tap(find.text('Copiar'));
+        await tester.pumpAndSettle();
+        expect(copied, 'Vamos con todo');
+        expect(find.text('Mensaje copiado'), findsOneWidget);
+      });
+
+      testWidgets('Responder muestra la barra y envía replyToId', (tester) async {
+        await pumpChat(tester);
+        await tester.longPress(find.text('Vamos con todo'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Responder'));
+        await tester.pumpAndSettle();
+        expect(find.text('Respondiendo a Ana'), findsOneWidget);
+
+        await tester.enterText(find.byType(TextFormField), 'Va');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+
+        final sent = socket.emittedOf('send_message').single as Map;
+        expect(sent['replyToId'], 'm1');
+        expect(find.text('Respondiendo a Ana'), findsNothing);
+      });
+
+      testWidgets('✕ cancela la respuesta', (tester) async {
+        await pumpChat(tester);
+        await tester.longPress(find.text('Vamos con todo'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Responder'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Cancelar respuesta'));
+        await tester.pumpAndSettle();
+        expect(find.text('Respondiendo a Ana'), findsNothing);
+      });
+
+      testWidgets('una respuesta muestra la cita del original', (tester) async {
+        await pumpChat(
+          tester,
+          history: [
+            _message('m1', 'u2', 'Ana', 'Original'),
+            {
+              ..._message('m2', 'u1', 'Erick', 'Respuesta'),
+              'replyTo': {'messageId': 'm1', 'senderName': 'Ana', 'text': 'Original'},
+            },
+          ],
+        );
+        // El texto original aparece dos veces: su burbuja y la cita.
+        expect(find.text('Original'), findsNWidgets(2));
+        expect(find.text('Respuesta'), findsOneWidget);
+      });
+
+      testWidgets('message_preview añade la tarjeta de Spotify', (tester) async {
+        await pumpChat(
+          tester,
+          history: [_message('m1', 'u2', 'Ana', 'https://open.spotify.com/track/1')],
+        );
+        expect(find.text('Never Gonna Give You Up'), findsNothing);
+
+        socket.handlers['message_preview']!({
+          'roomId': 'K7Q2MX',
+          'messageId': 'm1',
+          'linkPreview': {
+            'provider': 'spotify',
+            'url': 'https://open.spotify.com/track/1',
+            'title': 'Never Gonna Give You Up',
+            'author': 'Rick Astley',
+          },
+        });
+        await tester.pumpAndSettle();
+        expect(find.text('Never Gonna Give You Up'), findsOneWidget);
+        expect(find.text('Rick Astley'), findsOneWidget);
+        expect(find.text('Spotify'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('el historial trae la tarjeta de YouTube', (tester) async {
+        await pumpChat(
+          tester,
+          history: [
+            {
+              ..._message('m1', 'u1', 'Erick', 'https://youtu.be/x'),
+              'linkPreview': {
+                'provider': 'youtube',
+                'url': 'https://youtu.be/x',
+                'title': 'Video de clase',
+                'author': 'Canal',
+              },
+            },
+          ],
+        );
+        expect(find.text('Video de clase'), findsOneWidget);
+        expect(find.text('YouTube'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('el dueño vacía el chat tras confirmar', (tester) async {
+        await pumpChat(tester);
+        await tester.tap(find.byTooltip('Vaciar chat'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Vaciar'));
+        await tester.pumpAndSettle();
+        expect(socket.emittedOf('clear_chat'), [
+          {'roomId': 'K7Q2MX'},
+        ]);
+
+        socket.handlers['chat_cleared']!({'roomId': 'K7Q2MX'});
+        await tester.pumpAndSettle();
+        expect(find.text('Vamos con todo'), findsNothing);
+      });
+
+      testWidgets('clic derecho abre el menú contextual', (tester) async {
+        await pumpChat(tester);
+        final center = tester.getCenter(find.text('Vamos con todo'));
+        await tester.tapAt(center, buttons: kSecondaryButton);
+        await tester.pumpAndSettle();
+        expect(find.text('Copiar'), findsOneWidget);
+      });
+
+      testWidgets('los enlaces se dibujan como enlace', (tester) async {
+        await pumpChat(
+          tester,
+          history: [_message('m1', 'u2', 'Ana', 'mira https://youtu.be/abc ya')],
+        );
+        final rich = tester.widget<RichText>(
+          find.byWidgetPredicate(
+            (w) => w is RichText && w.text.toPlainText().contains('youtu.be'),
+          ),
+        );
+        final spans = <InlineSpan>[];
+        rich.text.visitChildren((span) {
+          spans.add(span);
+          return true;
+        });
+        final link = spans.whereType<TextSpan>().firstWhere((t) => t.text == 'https://youtu.be/abc');
+        expect(link.style?.decoration, TextDecoration.underline);
+        expect(link.recognizer, isNotNull);
+      });
 
       testWidgets('muestra chips con cuenta y sin overflow', (tester) async {
         await pumpChat(tester);
