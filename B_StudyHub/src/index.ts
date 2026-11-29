@@ -22,6 +22,8 @@ const httpServer = http.createServer(app);
 
 const io = new Server(httpServer, {
   cors: { origin: corsOrigin },
+  // Spec 007 F2: ningún evento legítimo pasa de unos pocos KB (chat ≤ 1000 caracteres).
+  maxHttpBufferSize: 16 * 1024,
   pingInterval: 10000,
   pingTimeout: 5000,
 });

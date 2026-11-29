@@ -1,4 +1,5 @@
 import type { Server, Socket } from 'socket.io';
+import { finishJoin } from './guard.js';
 import { RoomModel } from '../models/Room.js';
 import { isValidAvatarSeed, pickAvatarSeed } from '../config/avatarSeeds.js';
 import { cleanupPomodoroSession } from './pomodoroHandler.js';
@@ -196,10 +197,8 @@ export function registerRoomHandler(io: Server, socket: Socket): void {
       ? { ...payload.user, id: socket.data.userId as string }
       : undefined;
 
-    if (!roomId || !user?.id || !user?.name) {
-      return;
-    }
-    if (user.name.trim().length > MAX_USER_NAME_LENGTH) {
+    if (!roomId || !user?.id || !user?.name || user.name.trim().length > MAX_USER_NAME_LENGTH) {
+      if (typeof roomId === 'string') finishJoin(socket, roomId, false);
       return;
     }
 
@@ -218,10 +217,12 @@ export function registerRoomHandler(io: Server, socket: Socket): void {
         `[rooms] Se intentó unirse a la sala inexistente ${roomId}`,
       );
       socket.emit('room_not_found', { roomId });
+      finishJoin(socket, roomId, false);
       return;
     }
 
-    void socket.join(roomId);
+    await socket.join(roomId);
+    finishJoin(socket, roomId, true);
 
     const roomUsers = usersByRoom.get(roomId) ?? new Map<string, RoomUser>();
     cancelPendingRemoval(roomId, user.id);

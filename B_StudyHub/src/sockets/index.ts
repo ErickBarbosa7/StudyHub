@@ -4,6 +4,7 @@ import { registerTaskHandler } from './taskHandler.js';
 import { registerChatHandler } from './chatHandler.js';
 import { registerPomodoroHandler } from './pomodoroHandler.js';
 import { registerSocketAuth } from './auth.js';
+import { registerSocketGuard } from './guard.js';
 import { touchRoom } from '../services/roomLifecycle.js';
 
 export function registerSocketHandlers(io: Server): void {
@@ -11,6 +12,8 @@ export function registerSocketHandlers(io: Server): void {
 
   io.on('connection', (socket: Socket) => {
     console.log('Nuevo cliente conectado:', socket.id);
+    // Spec 007 F2: membresía por sala y límite de frecuencia, antes de los handlers.
+    registerSocketGuard(io, socket);
 
     // Cualquier evento con roomId cuenta como actividad (caducidad de salas de invitado).
     socket.onAny((_event, payload) => {
