@@ -7,6 +7,9 @@ import 'dart:math' as math;
 import '../../core/theme.dart';
 import '../../data/models/user_model.dart';
 import '../../logic/chat_provider.dart';
+import '../../data/services/websocket_service.dart';
+import '../../logic/socket_provider.dart';
+import '../widgets/custom_snackbar.dart';
 import '../widgets/chat_box.dart';
 import '../widgets/pomodoro_timer.dart';
 import '../widgets/task_list.dart';
@@ -62,6 +65,22 @@ class _RoomWorkspaceState extends ConsumerState<RoomWorkspace> {
   void initState() {
     super.initState();
     _loadChatHidden();
+    // Spec 007 F2: el servidor descarta lo que pase del límite y avisa una vez.
+    _socket = ref.read(socketServiceProvider)..on('rate_limited', _onRateLimited);
+  }
+
+  /// Guardado en initState: en dispose ya no se puede usar `ref`.
+  late final WebSocketService _socket;
+
+  void _onRateLimited(dynamic _) {
+    if (!mounted) return;
+    showAppMessage(context, 'Vas muy rápido. Espera un momento e inténtalo de nuevo.', error: true);
+  }
+
+  @override
+  void dispose() {
+    _socket.off('rate_limited');
+    super.dispose();
   }
 
   Future<void> _loadChatHidden() async {
