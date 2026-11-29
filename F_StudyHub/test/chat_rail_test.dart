@@ -233,16 +233,23 @@ void main() {
     expect(find.text('2'), findsNothing);
   });
 
-  testWidgets('en tablet el botón sigue en el header', (tester) async {
+  // Spec 012: en tablet el chat es una pestaña; el header solo ofrece
+  // volver a mostrarlo cuando está oculto.
+  testWidgets('en tablet el header solo trae "Mostrar chat" si está oculto', (tester) async {
     await pumpRoom(tester, size: const Size(834, 1112));
+    expect(find.byTooltip('Ocultar chat'), findsNothing);
 
-    expect(find.byTooltip('Ocultar chat'), findsOneWidget);
-    await tester.tap(find.byTooltip('Ocultar chat'));
+    await tester.tap(find.text('Chat'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byIcon(AppIcons.x));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(await storedHidden(), isTrue);
     expect(find.byTooltip('Mostrar chat'), findsOneWidget);
+    await tester.tap(find.byTooltip('Mostrar chat'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(await storedHidden(), isFalse);
     expect(tester.takeException(), isNull);
   });
 

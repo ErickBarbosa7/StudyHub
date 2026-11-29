@@ -144,12 +144,6 @@ class PomodoroTimer extends ConsumerWidget {
           if (showTitle) ...[
             _Title(style: style),
             const SizedBox(height: 16),
-          ] else ...[
-            const Align(
-              alignment: Alignment.centerRight,
-              child: _PomodoroHelpButton(),
-            ),
-            const SizedBox(height: 8),
           ],
           _ModeSelector(
             selectedMode: state.mode,
@@ -157,13 +151,27 @@ class PomodoroTimer extends ConsumerWidget {
             showIcons: width >= 400,
             onSelected: notifier.setMode,
           ),
-          const SizedBox(height: 12),
-          _Setup(state: state, style: style, onSelectDuration: notifier.reset),
+          // Spec 012: sobre el reloj solo queda el modo. El descanso explica
+          // qué toca; la duración del enfoque va en un chip bajo el reloj.
+          if (state.isBreak && !state.isRunning) ...[
+            const SizedBox(height: 12),
+            _BreakInfo(state: state, style: style),
+          ],
         ];
 
         final dial = _Dial(size: dialSize, state: state, style: style);
 
         final List<Widget> bottom = [
+          if (!state.isBreak) ...[
+            const SizedBox(height: 12),
+            Center(
+              child: _DurationChip(
+                seconds: state.totalSeconds,
+                enabled: !state.isRunning,
+                onSelected: notifier.reset,
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           _Controls(
             state: state,
@@ -228,34 +236,12 @@ class PomodoroTimer extends ConsumerWidget {
   }
 }
 
-/// Botón "?" del reloj: explica en tres líneas qué es un Pomodoro.
-class _PomodoroHelpButton extends StatelessWidget {
-  const _PomodoroHelpButton();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Tooltip(
-      message: '¿Qué es un Pomodoro?',
-      child: Material(
-        color: c.helpSoft,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: () => showDialog<void>(
-            context: context,
-            builder: (_) => const _PomodoroHelpDialog(),
-          ),
-          child: SizedBox(
-            width: 36,
-            height: 36,
-            child: Icon(AppIcons.circleHelp, size: 20, color: c.helpFg),
-          ),
-        ),
-      ),
+/// Explica en pocas líneas qué es un Pomodoro (Configuración › Ayuda y el
+/// menú de la sala en móvil; spec 012).
+Future<void> showPomodoroHelp(BuildContext context) => showDialog<void>(
+      context: context,
+      builder: (_) => const _PomodoroHelpDialog(),
     );
-  }
-}
 
 class _PomodoroHelpDialog extends StatelessWidget {
   const _PomodoroHelpDialog();
@@ -339,7 +325,6 @@ class _Title extends StatelessWidget {
             ),
           ),
         ),
-        const _PomodoroHelpButton(),
       ],
     );
   }
@@ -446,65 +431,37 @@ class _ModeSelector extends StatelessWidget {
   }
 }
 
-/// Zona bajo el selector: aviso si corre, info del descanso o duraciones.
-class _Setup extends StatelessWidget {
-  const _Setup({
-    required this.state,
-    required this.style,
-    required this.onSelectDuration,
-  });
+/// Qué toca en el descanso, mientras está en pausa.
+class _BreakInfo extends StatelessWidget {
+  const _BreakInfo({required this.state, required this.style});
 
   final PomodoroState state;
   final _ModeStyle style;
-  final ValueChanged<int> onSelectDuration;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-    if (state.isRunning) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Text(
-          'Pausa el reloj para cambiar de modo',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: c.muted, fontSize: AppType.sizeLabel),
-        ),
-      );
-    }
-    if (state.isBreak) {
-      final isLong = state.isLongBreak;
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: style.soft,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: [
-            Icon(style.icon, size: 20, color: style.ink),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                isLong
-                    ? '${kLongBreakSeconds ~/ 60} min. Tómatelos sin pensar en lo que sigue.'
-                    : '${kShortBreakSeconds ~/ 60} min. Estírate, toma agua y vuelve cuando quieras.',
-                style: TextStyle(
-                  color: style.ink,
-                  fontSize: AppType.sizeLabel,
-                  fontWeight: AppType.weightSemiBold,
-                  height: 1.35,
-                ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(color: style.soft, borderRadius: BorderRadius.circular(16)),
+      child: Row(
+        children: [
+          Icon(style.icon, size: 20, color: style.ink),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              state.isLongBreak
+                  ? '${kLongBreakSeconds ~/ 60} min. Tómatelos sin pensar en lo que sigue.'
+                  : '${kShortBreakSeconds ~/ 60} min. Estírate, toma agua y vuelve cuando quieras.',
+              style: TextStyle(
+                color: style.ink,
+                fontSize: AppType.sizeLabel,
+                fontWeight: AppType.weightSemiBold,
+                height: 1.35,
               ),
             ),
-          ],
-        ),
-      );
-    }
-    return _DurationPills(
-      selectedSeconds: state.totalSeconds,
-      accent: style.accent,
-      soft: style.soft,
-      onSelected: onSelectDuration,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -596,8 +553,6 @@ class _Dial extends StatelessWidget {
                   ),
                 ),
               ),
-              // Silenciar o activar el sonido de fin de fase.
-              const Positioned(top: -6, right: -6, child: _SoundToggle()),
             ],
           ),
         ),
@@ -618,11 +573,10 @@ class _SoundToggle extends ConsumerWidget {
     final c = context.colors;
     final enabled = ref.watch(soundProvider.select((s) => s.isEnabled));
     return RoomIconButton(
+      size: 52,
       icon: enabled ? AppIcons.volume2 : AppIcons.volumeX,
       tooltip: enabled ? 'Silenciar sonido' : 'Activar sonido',
-      foreground: enabled ? c.muted : c.disabled,
-      bordered: false,
-      background: Colors.transparent,
+      foreground: enabled ? c.ink : c.muted,
       onPressed: () => ref.read(soundProvider.notifier).toggleSound(),
     );
   }
@@ -676,7 +630,7 @@ class _RoundDots extends StatelessWidget {
   }
 }
 
-/// Reiniciar · Iniciar/Pausar · Siguiente.
+/// Reiniciar · Iniciar/Pausar · Siguiente · Sonido.
 class _Controls extends StatelessWidget {
   const _Controls({
     required this.state,
@@ -735,15 +689,15 @@ class _Controls extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
+        // Contorno, como reiniciar: Iniciar es el único botón relleno.
         RoomIconButton(
           size: 52,
           icon: AppIcons.skipForward,
           tooltip: state.isBreak ? 'Volver al enfoque' : 'Adelantar descanso',
-          foreground: style.accent,
-          background: style.soft,
-          bordered: false,
           onPressed: onSkip,
         ),
+        const SizedBox(width: 10),
+        const _SoundToggle(),
       ],
     );
   }
@@ -885,105 +839,71 @@ class _RingPainter extends CustomPainter {
       old.progress != progress || old.color != color || old.stroke != stroke;
 }
 
-class _DurationPills extends StatelessWidget {
-  const _DurationPills({
-    required this.selectedSeconds,
-    required this.accent,
-    required this.soft,
-    required this.onSelected,
-  });
+/// Duración del enfoque como chip "25 min ▾" (spec 012). Abre un menú con
+/// las duraciones habituales y "Otro…". Deshabilitado mientras corre el reloj.
+class _DurationChip extends StatelessWidget {
+  const _DurationChip({required this.seconds, required this.enabled, required this.onSelected});
 
-  final int selectedSeconds;
-  final Color accent;
-  final Color soft;
+  final int seconds;
+  final bool enabled;
   final ValueChanged<int> onSelected;
+
+  static const int _custom = -1;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final bool customSelected = !_durationPresets.contains(selectedSeconds);
-    return Row(
-      children: [
-        for (final seconds in _durationPresets) ...[
-          Expanded(
-            child: _pill(
-              c: c,
-              label: '${seconds ~/ 60} min',
-              selected: seconds == selectedSeconds,
-              onTap: () => onSelected(seconds),
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
-        Expanded(
-          child: _pill(
-            c: c,
-            label: customSelected ? '${selectedSeconds ~/ 60} min' : 'Otro',
-            selected: customSelected,
-            onTap: () => _promptCustomDuration(context),
-          ),
-        ),
+    final fg = enabled ? c.ink : c.muted;
+    return PopupMenuButton<int>(
+      enabled: enabled,
+      tooltip: enabled ? 'Cambiar duración' : 'Pausa el reloj para cambiar la duración',
+      color: c.surface,
+      position: PopupMenuPosition.under,
+      initialValue: _durationPresets.contains(seconds) ? seconds : _custom,
+      onSelected: (value) async {
+        if (value != _custom) {
+          onSelected(value);
+          return;
+        }
+        final minutes = await showGeneralDialog<int>(
+          context: context,
+          barrierDismissible: true,
+          barrierLabel: 'Cerrar',
+          barrierColor: Colors.black45,
+          transitionDuration: const Duration(milliseconds: 180),
+          pageBuilder: (_, __, ___) => const _CustomDurationDialog(),
+        );
+        final clamped = minutes?.clamp(_kMinCustomMinutes, _kMaxCustomMinutes).toInt();
+        if (clamped != null) onSelected(clamped * 60);
+      },
+      itemBuilder: (_) => [
+        for (final preset in _durationPresets)
+          PopupMenuItem(value: preset, child: Text('${preset ~/ 60} min', style: TextStyle(color: c.ink))),
+        PopupMenuItem(value: _custom, child: Text('Otro…', style: TextStyle(color: c.ink))),
       ],
-    );
-  }
-
-  Widget _pill({
-    required AppColors c,
-    required String label,
-    required bool selected,
-    required VoidCallback onTap,
-  }) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? soft : c.surface,
-              border: Border.all(color: selected ? accent : c.line),
-              borderRadius: BorderRadius.circular(999),
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.only(left: 14, right: 8),
+        decoration: BoxDecoration(
+          color: c.surface,
+          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(AppIcons.timer, size: 16, color: fg),
+            const SizedBox(width: 8),
+            Text(
+              '${seconds ~/ 60} min',
+              style: TextStyle(color: fg, fontWeight: AppType.weightSemiBold, fontSize: AppType.sizeLabel),
             ),
-            child: Text(
-              label,
-              maxLines: 1,
-              style: TextStyle(
-                color: selected ? accent : c.muted,
-                fontWeight: AppType.weightSemiBold,
-                fontSize: AppType.sizeLabel,
-              ),
-            ),
-          ),
+            const SizedBox(width: 6),
+            RotatedBox(quarterTurns: 1, child: Icon(AppIcons.chevronRight, size: 16, color: fg)),
+          ],
         ),
       ),
     );
-  }
-
-  Future<void> _promptCustomDuration(BuildContext context) async {
-    final minutes = await showGeneralDialog<int>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Cerrar',
-      barrierColor: Colors.black45,
-      transitionDuration: const Duration(milliseconds: 180),
-      pageBuilder: (dialogContext, animation, secondaryAnimation) {
-        return const _CustomDurationDialog();
-      },
-    );
-
-    final clamped = minutes
-        ?.clamp(_kMinCustomMinutes, _kMaxCustomMinutes)
-        .toInt();
-    if (clamped == null) return;
-    onSelected(clamped * 60);
   }
 }
 
