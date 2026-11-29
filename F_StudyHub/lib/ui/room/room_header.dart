@@ -10,6 +10,7 @@ import '../../core/theme.dart';
 import '../../data/models/user_model.dart';
 import '../../logic/chat_provider.dart';
 import '../../logic/room_provider.dart';
+import '../widgets/pomodoro_timer.dart';
 import '../widgets/qr_display.dart';
 import 'room_widgets.dart';
 import 'spotify_now_playing.dart';
@@ -145,11 +146,23 @@ class RoomHeader extends ConsumerWidget {
               // Móvil (spec 005): solo lo esencial. Spotify va en un mini
               // reproductor sobre la navegación inferior; lo personal, en
               // Configuración.
-              chatToggle,
-              SizedBox(width: gap),
+              // Spec 012: el chat se abre desde la navegación inferior; si se
+              // ocultó, "Mostrar chat" está en el menú ⋯ (con punto si hay no leídos).
               _PeopleButton(count: users.length, onPressed: openMembers),
+              if (room != null) ...[
+                SizedBox(width: gap),
+                RoomIconButton(
+                  icon: AppIcons.qrCode,
+                  tooltip: 'Mostrar código QR',
+                  onPressed: () => QrDisplaySheet.show(context, room.roomId),
+                ),
+              ],
               SizedBox(width: gap),
-              const SettingsButton(),
+              _MoreMenu(
+                onHelp: onHelp,
+                onShowChat: chatHidden ? onToggleChat : null,
+                unread: unread,
+              ),
             ],
           ),
         ),
@@ -207,7 +220,8 @@ class RoomHeader extends ConsumerWidget {
     List<Widget> right({required bool flexibleAvatars}) => [
         // En laptop el chat se pliega desde su propia tarjeta (y el riel que
         // queda al plegarlo); el botón del header es para tablet.
-        if (!wide) ...[chatToggle, const SizedBox(width: 10)],
+        // En tablet el chat es una pestaña: solo se ofrece volver a mostrarlo.
+        if (!wide && chatHidden) ...[chatToggle, const SizedBox(width: 10)],
         RoomIconButton(
           icon: AppIcons.circleHelp,
           tooltip: '¿Cómo funciona?',
@@ -243,16 +257,20 @@ class RoomHeader extends ConsumerWidget {
                 children: [
                   ...left(codeLabel: wide, chipCompact: true),
                   Expanded(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: LayoutBuilder(
-                          builder: (context, box) => box.maxWidth < 44
-                              ? const SizedBox.shrink()
-                              : SpotifyNowPlaying(maxWidth: box.maxWidth),
-                        ),
-                      ),
-                    ),
+                    // En tablet Spotify va al pie de la tarjeta del reloj
+                    // (spec 012); en laptop estrecho sigue aquí.
+                    child: wide
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: LayoutBuilder(
+                                builder: (context, box) => box.maxWidth < 44
+                                    ? const SizedBox.shrink()
+                                    : SpotifyNowPlaying(maxWidth: box.maxWidth),
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
                   ),
                   ...right(flexibleAvatars: false),
                 ],
@@ -280,6 +298,79 @@ class RoomHeader extends ConsumerWidget {
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// Menú `⋯` del header en móvil: ayuda y configuración (spec 012).
+class _MoreMenu extends StatelessWidget {
+  const _MoreMenu({required this.onHelp, this.onShowChat, this.unread = false});
+
+  final VoidCallback onHelp;
+
+  /// Solo con el chat oculto: añade "Mostrar chat" al menú.
+  final VoidCallback? onShowChat;
+  final bool unread;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    PopupMenuItem<String> item(String value, IconData icon, String label) => PopupMenuItem(
+          value: value,
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: c.ink),
+              const SizedBox(width: 12),
+              Text(label, style: TextStyle(color: c.ink)),
+            ],
+          ),
+        );
+    return PopupMenuButton<String>(
+      tooltip: 'Más opciones',
+      color: c.surface,
+      position: PopupMenuPosition.under,
+      onSelected: (value) => switch (value) {
+        'tour' => onHelp(),
+        'pomodoro' => showPomodoroHelp(context),
+        'chat' => onShowChat?.call(),
+        _ => showSettingsSheet(context),
+      },
+      itemBuilder: (_) => [
+        if (onShowChat != null) item('chat', AppIcons.messageSquare, 'Mostrar chat'),
+        item('tour', AppIcons.circleHelp, '¿Cómo funciona?'),
+        item('pomodoro', AppIcons.timer, '¿Qué es un Pomodoro?'),
+        item('settings', AppIcons.settings, 'Configuración'),
+      ],
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: c.surface,
+          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        alignment: Alignment.center,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Text('⋯', style: TextStyle(color: c.ink, fontSize: 20, fontWeight: AppType.weightBold, height: 1)),
+            if (unread)
+              Positioned(
+                top: -10,
+                right: -12,
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: c.error,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: c.surface, width: 2),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

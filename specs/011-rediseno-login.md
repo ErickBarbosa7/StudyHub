@@ -10,7 +10,7 @@ En el diálogo actual, "Crear cuenta" está escondido en un enlace de texto al f
 
 ## 2. Objetivos
 - Hacer visibles las dos opciones: **pestañas "Iniciar sesión | Crear cuenta"** arriba.
-- Google como opción más rápida: **arriba**, antes del formulario.
+- Google **debajo** del botón principal, tras un separador "o" (cambio del 2026-11-28).
 - Encabezado con el logo SH y un texto corto por modo.
 - Los errores se muestran en un recuadro con icono y no como texto suelto.
 - Funciona igual en móvil, tablet y escritorio, en modo claro y oscuro y con las paletas de spec 005.
@@ -51,7 +51,7 @@ Sin cambios. El aviso legal se mantiene.
 
 ## 7. Criterios de aceptación
 - [x] Al abrir el diálogo se ven las pestañas "Iniciar sesión" y "Crear cuenta". Al pulsar una cambia el formulario sin cerrarlo.
-- [ ] El botón de Google aparece antes del formulario (solo en web y si hay Client ID).
+- [ ] El botón de Google aparece debajo del botón principal (solo en web y si hay Client ID).
 - [ ] Con `allowLogin: false` no aparece la pestaña "Iniciar sesión".
 - [ ] El email escrito se conserva al cambiar de pestaña.
 - [x] Sin overflow a 360 px ni a 1280 px, en los dos modos (`test/account_dialog_layout_test.dart`). Modo oscuro: falta revisarlo a ojo.
@@ -69,3 +69,4 @@ Sin cambios. El aviso legal se mantiene.
 - 2026-11-28: creación.
 - 2026-11-28: aprobado por el usuario ("lo que sea mejor para el diseño").
 - 2026-11-28: se quita el logo del encabezado del diálogo (pedido del usuario). En la pantalla principal, el botón "Iniciar sesión" pasa a ser dos: "Iniciar sesión" (texto) y "Crear cuenta" (relleno), que abre directo la pestaña de registro. En pantallas estrechas se mantiene un solo icono.
+- 2026-11-28: a petición del usuario, Google vuelve abajo del botón principal con separador "o". Se mantienen las pestañas.

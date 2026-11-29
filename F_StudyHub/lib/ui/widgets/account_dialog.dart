@@ -175,29 +175,6 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
                     ),
                     const SizedBox(height: 20),
                   ],
-                  if (GoogleSignInButton.isAvailable) ...[
-                    GoogleSignInButton(
-                      onIdToken: _googleSignIn,
-                      onError: (m) {
-                        if (mounted) setState(() => _error = m);
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(child: Divider(color: c.line)),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            'o con tu email',
-                            style: TextStyle(color: c.muted, fontSize: AppType.sizeLabel),
-                          ),
-                        ),
-                        Expanded(child: Divider(color: c.line)),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                  ],
                   AnimatedSize(
                     duration: motion,
                     curve: Curves.easeOutCubic,
@@ -269,7 +246,30 @@ class _AccountDialogState extends ConsumerState<_AccountDialog> {
                           : Text(_isRegister ? 'Crear cuenta' : 'Entrar'),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  if (GoogleSignInButton.isAvailable) ...[
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(child: Divider(color: c.line)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(
+                            'o',
+                            style: TextStyle(color: c.muted, fontSize: AppType.sizeLabel),
+                          ),
+                        ),
+                        Expanded(child: Divider(color: c.line)),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    GoogleSignInButton(
+                      onIdToken: _googleSignIn,
+                      onError: (m) {
+                        if (mounted) setState(() => _error = m);
+                      },
+                    ),
+                  ],
+                  const SizedBox(height: 20),
                   const _LegalNotice(),
                   const SizedBox(height: 6),
                   Text(

@@ -29,11 +29,13 @@ void main() {
     await _pump(tester);
 
     expect(find.text('Iniciar sesión'), findsOneWidget);
+    expect(find.text('Crear cuenta'), findsOneWidget);
     await tester.tap(find.text('Iniciar sesión'));
     await tester.pumpAndSettle();
     expect(find.text('Entrar'), findsOneWidget);
 
-    await tester.tap(find.text('¿No tienes cuenta? Crea una'));
+    // Spec 011: pestañas "Iniciar sesión | Crear cuenta" en el diálogo.
+    await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.text('Crear cuenta')).first);
     await tester.pumpAndSettle();
     expect(find.text('Tu nombre'), findsOneWidget);
   });

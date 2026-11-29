@@ -272,11 +272,18 @@ class _RoomWorkspaceState extends ConsumerState<RoomWorkspace> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Spec 012: Spotify al pie de la tarjeta del reloj, como en móvil.
           const SizedBox(
             width: 340,
             child: RoomCard(
-              padding: EdgeInsets.all(20),
-              child: PomodoroTimer(),
+              padding: EdgeInsets.fromLTRB(20, 20, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: PomodoroTimer()),
+                  SpotifyMiniPlayer(embedded: true),
+                ],
+              ),
             ),
           ),
           const SizedBox(width: 16),
