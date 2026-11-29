@@ -2,8 +2,11 @@ import http from 'node:http';
 import { config as loadEnv } from 'dotenv';
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import { Server } from 'socket.io';
 import { connectDB } from './config/database.js';
+import { corsOrigin } from './config/cors.js';
+import { errorHandler, notFound } from './middleware/errors.js';
 import { registerSocketHandlers } from './sockets/index.js';
 import { roomRoutes } from './routes/roomRoutes.js';
 import { authRoutes, meRoutes } from './routes/authRoutes.js';
@@ -18,14 +21,17 @@ const app = express();
 const httpServer = http.createServer(app);
 
 const io = new Server(httpServer, {
-  cors: { origin: process.env.CORS_ORIGIN ?? '*' },
+  cors: { origin: corsOrigin },
   pingInterval: 10000,
   pingTimeout: 5000,
 });
 
 // Render pone un proxy delante: la IP real (para rate limit) viene en X-Forwarded-For.
 app.set('trust proxy', 1);
-app.use(cors());
+app.disable('x-powered-by');
+// API JSON: cabeceras seguras de helmet (nosniff, HSTS, CSP mínima, etc.).
+app.use(helmet());
+app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: '10kb' }));
 // Los controladores REST que avisan por socket (p. ej. borrar sala) lo leen de aquí.
 app.set('io', io);
@@ -37,6 +43,9 @@ app.use('/api/rooms', roomRoutes);
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
+
+app.use(notFound);
+app.use(errorHandler);
 
 async function start(): Promise<void> {
   try {
