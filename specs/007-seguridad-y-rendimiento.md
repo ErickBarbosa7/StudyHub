@@ -1,6 +1,6 @@
 # 007 — Seguridad y rendimiento (por fases)
 
-- **Estado:** Borrador
+- **Estado:** En progreso
 - **Fecha:** 2026-11-28
 - **Autor:** Erick Barbosa
 - **Relacionado:** context/plan_seguridad.md, specs/001
@@ -48,14 +48,14 @@ Ya existen JWT HS256 y rate limit en auth. Hace falta endurecer y optimizar, **p
 Cada fase actualiza `context/plan_seguridad.md`.
 
 ## 7. Criterios de aceptación
-- [ ] F1: una petición desde un origen no permitido recibe un error CORS; un body inválido devuelve 400 con mensaje y no 500.
+- [x] F1: una petición desde un origen no permitido no recibe `Access-Control-Allow-Origin`; un JSON inválido devuelve 400 en JSON (verificado en local).
 - [ ] F2: un socket sin token válido no puede unirse a una sala; un usuario de otra sala no puede emitir eventos en ella.
 - [ ] F3: el access token caduca en ≤ 15 min y el refresh lo renueva sin pedir login.
 - [ ] F4: las consultas del chat usan índice (`explain` muestra IXSCAN).
 - [ ] F5: la puntuación Lighthouse Performance sube y queda registrada en el spec.
 
 ## 8. Plan de tareas
-- [ ] Fase 1
+- [x] Fase 1
 - [ ] Fase 2
 - [ ] Fase 3
 - [ ] Fase 4
@@ -67,3 +67,9 @@ Cada fase actualiza `context/plan_seguridad.md`.
 
 ## 10. Registro de cambios
 - 2026-11-28: creación.
+- 2026-11-28: fase 1 aprobada ("sigue") e implementada. Diferencias con el diseño:
+  - `trust proxy` ya estaba configurado.
+  - La validación de rooms ya era estricta y se mantiene manual; auth ya usa `zod`. Se añade el formato del código de sala (`^[A-Za-z0-9]{1,12}$`).
+  - Extra: manejador de errores en JSON (antes Express devolvía HTML con la pila), 404 en JSON, `x-powered-by` desactivado y rate limit de 30/min en `GET /api/rooms/:roomId` contra la fuerza bruta de códigos.
+  - CORS: `CORS_ORIGIN` admite una lista separada por comas. Vacío o `*` equivale a producción más localhost y 127.0.0.1 en cualquier puerto. Socket.io usa la misma regla.
+- 2026-11-28: nota para la fase 3: el refresh token rotatorio ya existe (spec 001); la fase 3 se reduce a decidir dónde se guarda.
