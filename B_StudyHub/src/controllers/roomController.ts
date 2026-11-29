@@ -75,8 +75,8 @@ export async function getRoomByCode(
 ): Promise<void> {
   const { roomId } = req.params;
 
-  if (typeof roomId !== 'string' || roomId.trim() === '') {
-    res.status(400).json({ error: 'El código de la sala es obligatorio' });
+  if (typeof roomId !== 'string' || !/^[A-Za-z0-9]{1,12}$/.test(roomId.trim())) {
+    res.status(400).json({ error: 'Código de sala no válido' });
     return;
   }
 
