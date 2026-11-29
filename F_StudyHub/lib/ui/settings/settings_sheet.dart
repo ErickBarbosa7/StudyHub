@@ -21,6 +21,7 @@ import '../widgets/avatar_picker.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/custom_snackbar.dart';
 import '../widgets/mascot/onboarding_tour.dart';
+import '../widgets/pomodoro_timer.dart';
 import '../../logic/theme_provider.dart';
 
 /// Ancho desde el que Configuración se abre en dos paneles (menú + página).
@@ -1169,6 +1170,11 @@ class _HelpPage extends ConsumerWidget {
                   showOnboardingTour(room, ref.read(onboardingProvider.notifier));
                 }
               },
+            ),
+            _ActionRow(
+              icon: AppIcons.timer,
+              label: '¿Qué es un Pomodoro?',
+              onTap: () => showPomodoroHelp(context),
             ),
           ],
         ),

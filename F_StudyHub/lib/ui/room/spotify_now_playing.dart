@@ -358,7 +358,11 @@ class _ControlButton extends StatelessWidget {
 /// como en las apps de música. Solo aparece si Spotify está conectado y suena
 /// algo; no ocupa el encabezado. Tocarla abre la canción en Spotify.
 class SpotifyMiniPlayer extends ConsumerWidget {
-  const SpotifyMiniPlayer({super.key});
+  const SpotifyMiniPlayer({super.key, this.embedded = false});
+
+  /// Dentro de una tarjeta (tablet): sin márgenes laterales y con un espacio
+  /// arriba para separarse del reloj.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -368,7 +372,7 @@ class SpotifyMiniPlayer extends ConsumerWidget {
     final notifier = ref.read(spotifyProvider.notifier);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      padding: embedded ? const EdgeInsets.only(top: 12) : const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: Material(
         color: c.surface,
         elevation: 2,
